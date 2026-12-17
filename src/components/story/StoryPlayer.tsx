@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { YearSummary } from '../../metrics/summary'
 import type { HealthModel } from '../../parser/types'
+import { renderToPng, shareOrDownload } from '../../export/exportPng'
 import { buildStoryCards } from './cards'
+import { ExportFrame } from './ExportFrame'
 import './story.css'
 import { useReducedMotion } from './useReducedMotion'
 
@@ -53,6 +55,21 @@ export function StoryPlayer({ summary, units, onClose }: Props) {
 
   const card = cards[index]
   const last = index === cards.length - 1
+  const [note, setNote] = useState<string | null>(null)
+
+  const save = async () => {
+    setPaused(true)
+    setNote('Making your image…')
+    try {
+      // 360 x 640 CSS px at 3x = 1080 x 1920, the size Instagram and TikTok stories use.
+      const blob = await renderToPng(<ExportFrame card={card} />, { width: 360, height: 640, pixelRatio: 3 })
+      const how = await shareOrDownload(blob, `year-wrap-${summary.period.id}-${String(index + 1).padStart(2, '0')}-${card.id}.png`)
+      setNote(how === 'downloaded' ? 'Saved as PNG' : null)
+    } catch {
+      setNote('Sorry, that image could not be made')
+    }
+    setTimeout(() => setNote(null), 2500)
+  }
 
   return (
     <div className="story-overlay" role="dialog" aria-modal="true" aria-label="Your year in review">
@@ -77,6 +94,13 @@ export function StoryPlayer({ summary, units, onClose }: Props) {
             {index + 1} / {cards.length}
           </span>
           <div className="story-top-buttons">
+            {card.shareable !== false && (
+              <button className="story-icon" onClick={save} aria-label="Save this card as an image">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            )}
             {autoPlay && (
               <button className="story-icon" onClick={() => setPaused((p) => !p)} aria-label={paused ? 'Play' : 'Pause'}>
                 {paused ? (
@@ -102,6 +126,12 @@ export function StoryPlayer({ summary, units, onClose }: Props) {
         <section key={card.id} className="story-card" aria-live="polite" aria-label={card.label}>
           {card.content}
         </section>
+
+        {note && (
+          <div className="story-save-note" role="status">
+            {note}
+          </div>
+        )}
 
         <button className="story-nav prev" onClick={prev} aria-label="Previous card" disabled={index === 0} />
         <button

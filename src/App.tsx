@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { DropZone } from './components/DropZone'
+import { PosterView } from './components/poster/PosterView'
 import { StoryPlayer } from './components/story/StoryPlayer'
 import { SummaryView } from './components/SummaryView'
+import { generateDemoModel, localToday } from './demo/generateDemo'
 import { fmt } from './format'
 import { availablePeriods, computeSummary, defaultPeriod } from './metrics/summary'
 import type { ParseProgress } from './parser/parseExport'
@@ -11,7 +13,7 @@ import type { HealthModel } from './parser/types'
 type State =
   | { step: 'start'; error?: string }
   | { step: 'parsing'; fileName: string; progress: ParseProgress | null; elapsedMs: number }
-  | { step: 'done'; model: HealthModel }
+  | { step: 'done'; model: HealthModel; demo?: boolean }
 
 export default function App() {
   const [state, setState] = useState<State>({ step: 'start' })
@@ -32,14 +34,16 @@ export default function App() {
 
   return (
     <main className="app">
-      {state.step === 'start' && <Start onFile={handleFile} error={state.error} />}
+      {state.step === 'start' && (
+        <Start onFile={handleFile} onDemo={() => setState({ step: 'done', model: generateDemoModel(localToday()), demo: true })} error={state.error} />
+      )}
       {state.step === 'parsing' && <Parsing {...state} />}
-      {state.step === 'done' && <Results model={state.model} onReset={() => setState({ step: 'start' })} />}
+      {state.step === 'done' && <Results model={state.model} demo={state.demo} onReset={() => setState({ step: 'start' })} />}
     </main>
   )
 }
 
-function Start({ onFile, error }: { onFile: (f: File) => void; error?: string }) {
+function Start({ onFile, onDemo, error }: { onFile: (f: File) => void; onDemo: () => void; error?: string }) {
   return (
     <>
       <header className="hero">
@@ -48,6 +52,12 @@ function Start({ onFile, error }: { onFile: (f: File) => void; error?: string })
         <p>Drop in your Apple Health export and see your year in workouts, rings, sleep and more.</p>
       </header>
       <DropZone onFile={onFile} />
+      <p className="demo-link">
+        No export handy?{' '}
+        <button className="button secondary" onClick={onDemo}>
+          Try with sample data
+        </button>
+      </p>
       {error && (
         <div className="error" role="alert">
           {error}
@@ -91,19 +101,20 @@ function Parsing({ fileName, progress, elapsedMs }: { fileName: string; progress
   )
 }
 
-function Results({ model, onReset }: { model: HealthModel; onReset: () => void }) {
+function Results({ model, demo, onReset }: { model: HealthModel; demo?: boolean; onReset: () => void }) {
   const periods = useMemo(() => availablePeriods(model), [model])
   const [periodId, setPeriodId] = useState(() => defaultPeriod(model).id)
   const period = periods.find((p) => p.id === periodId) ?? periods[0]
   const summary = useMemo(() => computeSummary(model, period), [model, period])
   const partial = summary.dataThrough && summary.dataThrough < period.end
   const [playing, setPlaying] = useState(false)
+  const [poster, setPoster] = useState(false)
 
   return (
     <>
       <header className="results-header">
         <div>
-          <div className="eyebrow">Your year in review</div>
+          <div className="eyebrow">{demo ? 'Sample data · a made-up year' : 'Your year in review'}</div>
           <h1>{period.label}</h1>
           <p>
             {partial ? `So far, through ${summary.dataThrough}` : `${period.start} to ${period.end}`}
@@ -124,16 +135,24 @@ function Results({ model, onReset }: { model: HealthModel; onReset: () => void }
           <button className="button" onClick={() => setPlaying(true)}>
             Play your story
           </button>
+          <button className="button secondary" onClick={() => setPoster(true)}>
+            Poster
+          </button>
           <button className="button secondary" onClick={onReset}>
             New file
           </button>
         </div>
       </header>
       <SummaryView summary={summary} units={model.units} />
+      {poster && <PosterView summary={summary} units={model.units} onClose={() => setPoster(false)} />}
       {playing && <StoryPlayer summary={summary} units={model.units} onClose={() => setPlaying(false)} />}
       <p className="footnote">
-        Read {fmt(model.stats.recordsSeen / 1e6, 1)} million records in {fmt(model.stats.parseMs / 1000, 1)} s, all on this
-        device. Not medical advice.
+        {demo
+          ? 'This is generated sample data, not a real person. Drop in your own export to see yours. '
+          : null}
+        {!demo && <>Read {fmt(model.stats.recordsSeen / 1e6, 1)} million records in {fmt(model.stats.parseMs / 1000, 1)} s, all on this
+        device. </>}
+        Not medical advice.
       </p>
     </>
   )

@@ -13,6 +13,8 @@ export interface StoryCard {
   theme: 'dark' | 'lime'
   label: string
   content: ReactNode
+  /** False for private cards (weight), which can't be saved as an image. */
+  shareable?: boolean
 }
 
 type Units = HealthModel['units']
@@ -264,6 +266,7 @@ export function buildStoryCards(s: YearSummary, units: Units): StoryCard[] {
       ? {
           id: 'weight',
           theme: 'dark',
+          shareable: false,
           label: 'Your weight',
           content: (
             <>
@@ -396,7 +399,6 @@ export function buildStoryCards(s: YearSummary, units: Units): StoryCard[] {
             </div>
           ))}
         </dl>
-        <p className="story-fine">Made with Apple Watch Year Wrap</p>
       </>
     ),
   })

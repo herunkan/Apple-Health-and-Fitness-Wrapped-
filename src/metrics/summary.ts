@@ -101,7 +101,20 @@ export interface YearSummary {
   sleep: SleepSummary | null
   weight: WeightSummary | null
   turningPoint: TurningPoint | null
+  /** One row per month of the period, for the poster's charts. */
+  monthly: MonthRow[]
   persona: PersonaResult
+}
+
+export interface MonthRow {
+  month: string
+  exerciseMinutes: number
+  /** Workout minutes by activity label. */
+  workoutMinutes: Record<string, number>
+  sleepHours: number | null
+  vo2max: number | null
+  stepsPerDay: number | null
+  weightKg: number | null
 }
 
 export interface RingsSummary {
@@ -236,6 +249,7 @@ export function computeSummary(model: HealthModel, period: Period): YearSummary 
     sleep: sleepSummary(inP(model.sleep, period), hasPrev ? inP(model.sleep, prevPeriod) : null),
     weight: weightSummary(inP(model.weightKg, period)),
     turningPoint: findTurningPoint({ activity, workouts, steps: inP(model.steps, period), sleep: inP(model.sleep, period) }),
+    monthly: monthlyRows(period, activity, workouts, inP(model.sleep, period), inP(model.vo2max, period), inP(model.steps, period), inP(model.weightKg, period)),
   }
   return { ...summary, persona: choosePersona(summary, workouts) }
 }
@@ -452,6 +466,52 @@ function weightSummary(days: { date: string; value: number }[]): WeightSummary |
     maxKg: round(Math.max(...values), 2),
     trend,
   }
+}
+
+// ------------------------------------------------------------------- monthly
+
+function monthlyRows(
+  period: Period,
+  activity: ActivityDay[],
+  workouts: WorkoutSummary[],
+  sleep: SleepNight[],
+  vo2: { date: string; value: number }[],
+  steps: { date: string; value: number }[],
+  weights: { date: string; value: number }[],
+): MonthRow[] {
+  const rows = new Map<string, MonthRow & { sleepSum: number; nights: number; vo2s: number[]; stepList: number[]; kgs: number[] }>()
+  for (let d = period.start.slice(0, 7); d <= period.end.slice(0, 7); d = addDays(`${d}-28`, 7).slice(0, 7)) {
+    rows.set(d, { month: d, exerciseMinutes: 0, workoutMinutes: {}, sleepHours: null, vo2max: null, stepsPerDay: null, weightKg: null, sleepSum: 0, nights: 0, vo2s: [], stepList: [], kgs: [] })
+  }
+  for (const a of activity) {
+    const r = rows.get(a.date.slice(0, 7))
+    if (r) r.exerciseMinutes += a.exerciseMinutes
+  }
+  for (const w of workouts) {
+    const r = rows.get(w.date.slice(0, 7))
+    if (!r) continue
+    const label = workoutLabel(w.type)
+    r.workoutMinutes[label] = (r.workoutMinutes[label] ?? 0) + w.durationMinutes
+  }
+  for (const n of sleep) {
+    const r = rows.get(n.date.slice(0, 7))
+    if (r && n.asleepMinutes >= 180) {
+      r.sleepSum += n.asleepMinutes / 60
+      r.nights++
+    }
+  }
+  for (const v of vo2) rows.get(v.date.slice(0, 7))?.vo2s.push(v.value)
+  for (const v of steps) if (v.value > 0) rows.get(v.date.slice(0, 7))?.stepList.push(v.value)
+  for (const v of weights) rows.get(v.date.slice(0, 7))?.kgs.push(v.value)
+  return [...rows.values()].map(({ sleepSum, nights, vo2s, stepList, kgs, ...r }) => ({
+    ...r,
+    exerciseMinutes: Math.round(r.exerciseMinutes),
+    workoutMinutes: Object.fromEntries(Object.entries(r.workoutMinutes).map(([k, v]) => [k, Math.round(v)])),
+    stepsPerDay: stepList.length >= 15 ? Math.round(mean(stepList)) : null,
+    weightKg: kgs.length ? round(mean(kgs), 2) : null,
+    sleepHours: nights >= 7 ? round(sleepSum / nights, 2) : null,
+    vo2max: vo2s.length ? round(median(vo2s), 1) : null,
+  }))
 }
 
 // ------------------------------------------------------------------- helpers
