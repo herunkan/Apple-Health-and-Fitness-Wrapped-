@@ -25,12 +25,16 @@ export function Poster({ summary: s, units, showWeight }: Props) {
   const personas = s.persona.personas
   const top = s.sportMix.types.slice(0, 5).map((t) => t.label)
 
-  const hero: [string, string][] = [
-    [fmtInt(s.exercise.totalMinutes / 60), 'exercise hours'],
-    [fmtInt(s.sportMix.totalSessions), 'workouts'],
-    [dist.value, `${dist.unit} covered`],
-    [fmtInt(s.rings.allClosedDays), 'ring-closed days'],
+  // The four headline numbers; zeros (no workouts, no rings...) give way to steps and sleep.
+  const heroAll: [number, string, string][] = [
+    [s.exercise.totalMinutes, fmtInt(s.exercise.totalMinutes / 60), 'exercise hours'],
+    [s.sportMix.totalSessions, fmtInt(s.sportMix.totalSessions), 'workouts'],
+    [s.distance.totalKm >= 1 ? 1 : 0, dist.value, `${dist.unit} covered`],
+    [s.rings.allClosedDays, fmtInt(s.rings.allClosedDays), 'ring-closed days'],
+    [s.steps?.dailyAverage ?? 0, fmtInt(s.steps?.dailyAverage ?? 0), 'steps a day'],
+    [s.sleep?.averageHours ?? 0, hoursMinutes(s.sleep?.averageHours ?? 0), 'sleep a night'],
   ]
+  const hero: [string, string][] = heroAll.filter(([n]) => n > 0).slice(0, 4).map(([, v, l]) => [v, l])
 
   const records: [string, string][] = []
   if (s.bestEfforts?.fiveK) records.push([formatDuration(s.bestEfforts.fiveK.seconds), 'fastest 5 km'])
@@ -99,10 +103,12 @@ export function Poster({ summary: s, units, showWeight }: Props) {
         ))}
       </dl>
 
-      <section className="poster-block">
-        <h2>Every day</h2>
-        <Heatmap days={s.heatmap} />
-      </section>
+      {s.exercise.totalMinutes > 0 && (
+        <section className="poster-block">
+          <h2>Every day</h2>
+          <Heatmap days={s.heatmap} />
+        </section>
+      )}
 
       {top.length > 0 && (
         <section className="poster-block">

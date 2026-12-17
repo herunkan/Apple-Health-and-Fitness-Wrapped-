@@ -35,7 +35,7 @@ export default function App() {
   return (
     <main className="app">
       {state.step === 'start' && (
-        <Start onFile={handleFile} onDemo={() => setState({ step: 'done', model: generateDemoModel(localToday()), demo: true })} error={state.error} />
+        <Start onFile={handleFile} onError={(error) => setState({ step: 'start', error })} onDemo={() => setState({ step: 'done', model: generateDemoModel(localToday()), demo: true })} error={state.error} />
       )}
       {state.step === 'parsing' && <Parsing {...state} />}
       {state.step === 'done' && <Results model={state.model} demo={state.demo} onReset={() => setState({ step: 'start' })} />}
@@ -43,7 +43,7 @@ export default function App() {
   )
 }
 
-function Start({ onFile, onDemo, error }: { onFile: (f: File) => void; onDemo: () => void; error?: string }) {
+function Start({ onFile, onError, onDemo, error }: { onFile: (f: File) => void; onError: (m: string) => void; onDemo: () => void; error?: string }) {
   return (
     <>
       <header className="hero">
@@ -51,7 +51,7 @@ function Start({ onFile, onDemo, error }: { onFile: (f: File) => void; onDemo: (
         <h1>Your year, on your wrist.</h1>
         <p>Drop in your Apple Health export and see your year in workouts, rings, sleep and more.</p>
       </header>
-      <DropZone onFile={onFile} />
+      <DropZone onFile={onFile} onError={onError} />
       <p className="demo-link">
         No export handy?{' '}
         <button className="button secondary" onClick={onDemo}>
