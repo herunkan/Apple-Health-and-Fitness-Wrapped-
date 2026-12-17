@@ -1,0 +1,525 @@
+/* Story player. Card type scales with the frame using container units (cqw). */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.story-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.92);
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(12px);
+}
+
+.story-frame {
+  position: relative;
+  container-type: size;
+  height: min(100dvh - 32px, (100vw - 32px) * 16 / 9);
+  aspect-ratio: 9 / 16;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #0b0b0c;
+  color: #f5f5f7;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  transition: background 0.35s, color 0.35s;
+}
+
+@media (max-width: 600px) {
+  .story-frame {
+    height: 100dvh;
+    width: 100vw;
+    aspect-ratio: auto;
+    border-radius: 0;
+  }
+}
+
+.story-frame.theme-lime {
+  background: #a6ff00;
+  color: #0a0a0a;
+}
+
+/* ------------------------------------------------------------ chrome */
+
+.story-progress {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+}
+
+.story-seg {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 25%, transparent);
+  overflow: hidden;
+}
+
+.story-seg-fill {
+  height: 100%;
+  width: 0;
+  background: currentColor;
+}
+
+.story-seg-fill.done {
+  width: 100%;
+}
+
+.story-seg-fill.running {
+  animation-name: story-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes story-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.story-top {
+  position: absolute;
+  top: 22px;
+  left: 16px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 3;
+}
+
+.story-count {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.story-top-buttons {
+  display: flex;
+}
+
+.story-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.story-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.story-icon:focus-visible,
+.story-nav:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.story-nav {
+  position: absolute;
+  top: 72px;
+  bottom: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  z-index: 2;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.story-nav.prev {
+  left: 0;
+  width: 30%;
+}
+
+.story-nav.next {
+  right: 0;
+  width: 70%;
+}
+
+.story-nav:disabled {
+  cursor: default;
+}
+
+/* ------------------------------------------------------------- card */
+
+.story-card {
+  position: absolute;
+  inset: 0;
+  padding: 19cqw 8cqw 9cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2.4cqw;
+  font-size: 4.4cqw;
+  line-height: 1.35;
+}
+
+.story-card > * {
+  margin: 0;
+  animation: story-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.story-card > *:nth-child(2) {
+  animation-delay: 0.08s;
+}
+.story-card > *:nth-child(3) {
+  animation-delay: 0.16s;
+}
+.story-card > *:nth-child(4) {
+  animation-delay: 0.24s;
+}
+.story-card > *:nth-child(5) {
+  animation-delay: 0.32s;
+}
+.story-card > *:nth-child(n + 6) {
+  animation-delay: 0.4s;
+}
+
+@keyframes story-in {
+  from {
+    opacity: 0;
+    transform: translateY(4cqw);
+  }
+}
+
+.story-eyebrow {
+  font-size: 3.6cqw;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #a6ff00;
+}
+
+.theme-lime .story-eyebrow {
+  color: #0a0a0a;
+  opacity: 0.7;
+}
+
+.story-lead {
+  font-size: 5.6cqw;
+  font-weight: 600;
+}
+
+.story-big {
+  font-size: 19cqw;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+  color: #a6ff00;
+}
+
+.theme-lime .story-big {
+  color: #0a0a0a;
+}
+
+.story-unit {
+  display: block;
+  font-size: 5.4cqw;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin-top: 1.5cqw;
+  color: #f5f5f7;
+}
+
+.theme-lime .story-unit {
+  color: #0a0a0a;
+}
+
+.story-unit.block {
+  margin-top: -1cqw;
+}
+
+.story-headline {
+  font-size: 11cqw;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+
+.story-persona {
+  font-size: 13cqw;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+}
+
+.story-persona.small {
+  font-size: 9cqw;
+  color: #a6ff00;
+}
+
+.story-line strong {
+  font-weight: 700;
+}
+
+.dim {
+  opacity: 0.65;
+}
+
+.story-fine {
+  font-size: 3.2cqw;
+  opacity: 0.55;
+}
+
+.delta {
+  font-size: 4cqw;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.delta.up {
+  opacity: 1;
+  color: #a6ff00;
+}
+
+.theme-lime .delta.up {
+  color: #0a0a0a;
+}
+
+.story-facts {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1.6cqw;
+  font-weight: 600;
+}
+
+.story-facts li {
+  padding: 2.6cqw 3.6cqw;
+  border-radius: 3cqw;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+/* ------------------------------------------------------------ charts */
+
+.rings {
+  width: 46cqw;
+  align-self: flex-start;
+}
+
+.ring-arc {
+  animation: ring-draw 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both 0.2s;
+}
+
+@keyframes ring-draw {
+  from {
+    stroke-dasharray: 0 1000;
+  }
+}
+
+.story-split {
+  display: grid;
+  grid-template-columns: 1fr 34cqw;
+  gap: 5cqw;
+  align-items: center;
+  height: 100%;
+}
+
+.story-split > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2.4cqw;
+}
+
+.story-split .story-big {
+  font-size: 15cqw;
+}
+
+.year-grid {
+  width: 100%;
+  max-height: 100%;
+}
+
+.chart svg {
+  width: 100%;
+  height: auto;
+  color: #a6ff00;
+  overflow: visible;
+}
+
+.chart-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 3.2cqw;
+  opacity: 0.6;
+}
+
+.story-bars {
+  list-style: none;
+  padding: 0;
+  margin-top: 2cqw;
+  display: grid;
+  gap: 3cqw;
+}
+
+.story-bars li {
+  animation: story-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.story-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 4cqw;
+  font-weight: 600;
+  margin-bottom: 1.2cqw;
+}
+
+.story-bar-track {
+  height: 3cqw;
+  border-radius: 3cqw;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.story-bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #a6ff00;
+}
+
+.split-bar {
+  display: flex;
+  height: 4cqw;
+  border-radius: 4cqw;
+  overflow: hidden;
+  gap: 2px;
+}
+
+.split-legend {
+  display: flex;
+  gap: 4cqw;
+  margin-top: 2cqw;
+  font-size: 3.4cqw;
+  opacity: 0.85;
+}
+
+.split-legend i {
+  display: inline-block;
+  width: 2.6cqw;
+  height: 2.6cqw;
+  border-radius: 50%;
+  margin-right: 1.4cqw;
+}
+
+.story-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5cqw 4cqw;
+  margin: 3cqw 0;
+}
+
+.story-stats dt {
+  font-size: 3.4cqw;
+  opacity: 0.65;
+  order: 2;
+}
+
+.story-stats div {
+  display: flex;
+  flex-direction: column;
+}
+
+.story-stats dd {
+  margin: 0;
+  font-size: 8cqw;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-card > *,
+  .story-bars li,
+  .ring-arc {
+    animation: none;
+  }
+  .story-frame {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------- compare + personas */
+
+.story-compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 3.9cqw;
+  font-variant-numeric: tabular-nums;
+}
+
+.story-compare th,
+.story-compare td {
+  padding: 2.4cqw 0;
+  text-align: right;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.story-compare thead th {
+  font-size: 3.2cqw;
+  opacity: 0.6;
+  font-weight: 600;
+  padding-top: 0;
+}
+
+.story-compare tbody th {
+  text-align: left;
+  font-weight: 600;
+}
+
+.story-compare td {
+  padding-left: 2cqw;
+  white-space: nowrap;
+}
+
+.story-compare td.up {
+  color: #a6ff00;
+  font-weight: 700;
+}
+
+.story-also {
+  display: grid;
+  gap: 2.4cqw;
+  margin-top: 2cqw;
+  padding-top: 3cqw;
+  border-top: 1.5px solid rgba(0, 0, 0, 0.2);
+}
+
+.story-also .story-line {
+  font-size: 3.8cqw;
+  opacity: 0.8;
+}
+
+.story-persona-alt {
+  margin: 0;
+  font-size: 6.4cqw;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.story-also p {
+  margin: 0;
+}

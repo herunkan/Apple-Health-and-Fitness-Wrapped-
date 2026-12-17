@@ -5,6 +5,8 @@
 import { addDays, daysBetween, eachDay } from '../parser/dates'
 import type { ActivityDay, HealthModel, SleepNight, WorkoutSummary } from '../parser/types'
 import { STEPS_BENCHMARK, SLEEP_GUIDELINE_HOURS, vo2Percentile, type Vo2Percentile } from './norms'
+import { choosePersona, type PersonaResult } from './persona'
+import { findTurningPoint, type TurningPoint } from './turningPoint'
 import { workoutLabel } from './workoutTypes'
 
 export interface Period {
@@ -17,6 +19,13 @@ export interface Period {
 
 /** Minimum days of activity data in the prior period before we show "vs last year". */
 export const MIN_PREVIOUS_DAYS = 60
+
+/**
+ * When this year and last year cover a different number of tracked days by
+ * more than this share (for example the watch arrived in September), totals
+ * are compared at the same daily pace instead of raw.
+ */
+export const PACE_COMPARISON_THRESHOLD = 0.2
 
 // -------------------------------------------------------------------- periods
 
@@ -75,7 +84,13 @@ export interface YearSummary {
   period: Period
   /** The period's last day that actually has data (the year may still be running). */
   dataThrough: string | null
-  previous: { period: Period; available: boolean; daysTracked: number }
+  previous: {
+    period: Period
+    available: boolean
+    daysTracked: number
+    /** True when last year's totals were scaled to this year's tracked days. */
+    paceAdjusted: boolean
+  }
   exercise: { totalMinutes: number; fullDays: number; dailyAverage: number; previousTotalMinutes: number | null }
   rings: RingsSummary
   heatmap: { date: string; exerciseMinutes: number | null }[]
@@ -85,6 +100,8 @@ export interface YearSummary {
   vo2max: Vo2Summary | null
   sleep: SleepSummary | null
   weight: WeightSummary | null
+  turningPoint: TurningPoint | null
+  persona: PersonaResult
 }
 
 export interface RingsSummary {
@@ -107,6 +124,8 @@ export interface SportType {
 
 export interface SportMix {
   totalSessions: number
+  /** Before pace adjustment; see YearSummary.previous. */
+  previousTotalSessions: number | null
   totalMinutes: number
   /** All types, sorted by minutes. Show the top 5. */
   types: SportType[]
@@ -182,25 +201,43 @@ export function computeSummary(model: HealthModel, period: Period): YearSummary 
 
   const exerciseTotal = sum(activity.map((a) => a.exerciseMinutes))
 
-  return {
+  // Scale last year's totals when the two periods cover very different spans.
+  const curDays = activity.length
+  const prevDays = prevActivity.length
+  const paceAdjusted = hasPrev && curDays > 0 && Math.abs(curDays - prevDays) / Math.max(curDays, prevDays) > PACE_COMPARISON_THRESHOLD
+  const scale = paceAdjusted ? curDays / prevDays : 1
+  const scaled = (v: number, digits = 0) => round(v * scale, digits)
+
+  const rings = ringsSummary(activity, hasPrev ? prevActivity : null)
+  if (rings.previous) rings.previous.allClosedDays = scaled(rings.previous.allClosedDays)
+  const distance = distanceSummary(workouts, hasPrev ? prevWorkouts : null)
+  if (distance.previousTotalKm !== null) distance.previousTotalKm = scaled(distance.previousTotalKm, 1)
+
+  const summary: Omit<YearSummary, 'persona'> = {
     period,
     dataThrough,
-    previous: { period: prevPeriod, available: hasPrev, daysTracked: prevActivity.length },
+    previous: { period: prevPeriod, available: hasPrev, daysTracked: prevDays, paceAdjusted },
     exercise: {
       totalMinutes: Math.round(exerciseTotal),
       fullDays: round(exerciseTotal / 1440, 1),
       dailyAverage: activity.length ? Math.round(exerciseTotal / activity.length) : 0,
-      previousTotalMinutes: hasPrev ? Math.round(sum(prevActivity.map((a) => a.exerciseMinutes))) : null,
+      previousTotalMinutes: hasPrev ? scaled(sum(prevActivity.map((a) => a.exerciseMinutes))) : null,
     },
-    rings: ringsSummary(activity, hasPrev ? prevActivity : null),
+    rings,
     heatmap: heatmap(activity, period),
-    sportMix: sportMix(workouts, hasPrev ? prevWorkouts : null, period),
-    distance: distanceSummary(workouts, hasPrev ? prevWorkouts : null),
+    sportMix: (() => {
+      const m = sportMix(workouts, hasPrev ? prevWorkouts : null, period)
+      if (m.previousTotalSessions !== null) m.previousTotalSessions = scaled(m.previousTotalSessions)
+      return m
+    })(),
+    distance,
     steps: stepsSummary(inP(model.steps, period), hasPrev ? inP(model.steps, prevPeriod) : null),
     vo2max: vo2Summary(model, inP(model.vo2max, period), period),
     sleep: sleepSummary(inP(model.sleep, period), hasPrev ? inP(model.sleep, prevPeriod) : null),
     weight: weightSummary(inP(model.weightKg, period)),
+    turningPoint: findTurningPoint({ activity, workouts, steps: inP(model.steps, period), sleep: inP(model.sleep, period) }),
   }
+  return { ...summary, persona: choosePersona(summary, workouts) }
 }
 
 // ---------------------------------------------------------------------- rings
@@ -296,6 +333,7 @@ function sportMix(workouts: WorkoutSummary[], prev: WorkoutSummary[] | null, per
   const top = (ws: WorkoutSummary[]) => groupTypes(ws)[0]?.label ?? null
   return {
     totalSessions: workouts.length,
+    previousTotalSessions: prev ? prev.length : null,
     totalMinutes: Math.round(sum(workouts.map((w) => w.durationMinutes))),
     types: groupTypes(workouts),
     previousTop: prev ? groupTypes(prev).slice(0, 5) : null,

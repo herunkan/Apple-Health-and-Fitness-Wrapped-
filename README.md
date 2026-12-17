@@ -7,8 +7,8 @@ VO2 max, sleep and weight, compared with last year and with public norms.
 **Private by design:** the file is read inside your browser. Nothing is uploaded,
 and there is no server.
 
-> Status: stage 1. The parser and the stats screen work. Story cards, the poster,
-> PNG export and the sample-data demo come next.
+> Status: the parser, stats screen and 12-card story work. The poster, PNG
+> export and the sample-data demo come next.
 
 ## Run it locally
 
@@ -51,8 +51,25 @@ HealthModel (src/parser/types.ts)  a few thousand rows of plain JSON
   ▼
 src/metrics/summary.ts             pure functions: the numbers for one year
   ▼
-src/components/*                   React UI
+src/metrics/persona.ts             up to 3 personas (rules + strength scores)
+  ▼
+src/components/*                   React UI: stats grid and the story player
 ```
+
+### The story
+
+`src/components/story/` holds the full-screen, tap-through 9:16 story. `cards.tsx`
+builds the chapters from the spec plus a "You vs last year" card, and skips any
+card without enough data.
+
+- **Turning point:** compares each month's average with the month before
+  (exercise minutes a day, workouts a week, distance a week, steps a day,
+  sleep a night) and shows the biggest change of 60% or more. Months need 20+
+  tracked days, and growth from a tiny base doesn't count.
+- **Personas:** every persona the year qualifies for, strongest first, up to 3.
+Tap right or press → for next, tap left or ← for back, hold or Space to pause,
+Esc to close. With "reduce motion" turned on, cards don't animate or advance
+on their own.
 
 On a 2.1 million record (990 MB) export this takes about 12 seconds in Chrome.
 
@@ -67,6 +84,8 @@ On a 2.1 million record (990 MB) export this takes about 12 seconds in Chrome.
   up, and Watch nights with stages beat iPhone "In bed" estimates.
 - **Tracked days** are days a watch was worn (some Stand or Exercise data).
 - **Last year** comparisons show only when the year before has 60+ tracked days.
+  When the two years cover very different spans (for example the watch arrived
+  in September), totals are compared at the same daily pace.
 - **Thin data:** a card is hidden instead of shown empty (for example fewer than 3
   VO2 max readings or 14 nights of sleep).
 
