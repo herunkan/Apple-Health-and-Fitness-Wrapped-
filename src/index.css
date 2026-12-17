@@ -9,7 +9,8 @@
   --accent: #a6ff00;
   --accent-dim: rgba(166, 255, 0, 0.14);
   --radius: 22px;
-  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* Inter is bundled so the story and poster look (and fit) the same on every device. */
+  --sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
 
   color-scheme: dark;
   font: 16px/1.45 var(--sans);

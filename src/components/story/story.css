@@ -21,7 +21,11 @@
 
 .story-frame {
   position: relative;
-  container-type: size;
+  /* inline-size is all cqw needs, and it is the safest containment on iOS Safari. */
+  container-type: inline-size;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   height: min(100dvh - 32px, (100vw - 32px) * 16 / 9);
   aspect-ratio: 9 / 16;
   border-radius: 28px;
@@ -173,6 +177,29 @@
   gap: 2.4cqw;
   font-size: 4.4cqw;
   line-height: 1.35;
+}
+
+.story-card.enter-next {
+  animation: story-slide-next 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.story-card.enter-prev {
+  animation: story-slide-prev 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.story-card.dragging {
+  animation: none;
+}
+
+@keyframes story-slide-next {
+  from {
+    transform: translateX(35%);
+    opacity: 0;
+  }
+}
+@keyframes story-slide-prev {
+  from {
+    transform: translateX(-35%);
+    opacity: 0;
+  }
 }
 
 .story-card > * {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { YearSummary } from '../../metrics/summary'
 import type { HealthModel } from '../../parser/types'
 import { renderToPng, shareOrDownload } from '../../export/exportPng'
@@ -16,10 +16,14 @@ interface Props {
 /** How long each card stays before moving on by itself. */
 const CARD_MS = 7000
 
+/** A horizontal drag longer than this (px) counts as a swipe instead of a tap. */
+const SWIPE_PX = 40
+
 /**
- * Full-screen, tap-through 9:16 story, like the ones on Instagram or Spotify.
- * Tap the right side (or press →) for next, the left side (←) for back,
- * hold or press Space to pause, Esc to close.
+ * Full-screen 9:16 story, one card at a time, like Instagram or Spotify.
+ * Swipe left/right (or drag with a mouse) to move between cards; tap the right
+ * side (or press →) for next, the left side (←) for back; hold or press Space
+ * to pause; Esc to close.
  */
 export function StoryPlayer({ summary, units, onClose }: Props) {
   const cards = useMemo(() => buildStoryCards(summary, units), [summary, units])
@@ -30,8 +34,51 @@ export function StoryPlayer({ summary, units, onClose }: Props) {
   // With reduced motion, cards don't advance on their own.
   const autoPlay = !reduced
 
-  const next = useCallback(() => setIndex((i) => (i < cards.length - 1 ? i + 1 : i)), [cards.length])
-  const prev = useCallback(() => setIndex((i) => Math.max(0, i - 1)), [])
+  // Which way the last move went, so the new card slides in from that side.
+  const [direction, setDirection] = useState<'next' | 'prev'>('next')
+  const next = useCallback(() => {
+    setDirection('next')
+    setIndex((i) => (i < cards.length - 1 ? i + 1 : i))
+  }, [cards.length])
+  const prev = useCallback(() => {
+    setDirection('prev')
+    setIndex((i) => Math.max(0, i - 1))
+  }, [])
+
+  // Swipe tracking. dragX moves the card with the finger while dragging.
+  const drag = useRef<{ x: number; y: number; id: number } | null>(null)
+  const swiped = useRef(false)
+  const [dragX, setDragX] = useState(0)
+
+  const onPointerDown = (e: PointerEvent) => {
+    if ((e.target as HTMLElement).closest('.story-top')) return
+    drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
+    swiped.current = false
+  }
+  const onPointerMove = (e: PointerEvent) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    const dx = e.clientX - d.x
+    if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - d.y)) setDragX(dx)
+  }
+  const onPointerEnd = (e: PointerEvent) => {
+    const d = drag.current
+    drag.current = null
+    setDragX(0)
+    if (!d || d.id !== e.pointerId) return
+    const dx = e.clientX - d.x
+    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(e.clientY - d.y)) return
+    swiped.current = true // the tap zones ignore the click that follows a swipe
+    if (dx < 0) next()
+    else prev()
+  }
+  const tap = (fn: () => void) => () => {
+    if (swiped.current) {
+      swiped.current = false
+      return
+    }
+    fn()
+  }
 
   useEffect(() => {
     closeRef.current?.focus()
@@ -73,7 +120,13 @@ export function StoryPlayer({ summary, units, onClose }: Props) {
 
   return (
     <div className="story-overlay" role="dialog" aria-modal="true" aria-label="Your year in review">
-      <div className={`story-frame theme-${card.theme}`}>
+      <div
+        className={`story-frame theme-${card.theme}`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+      >
         <div className="story-progress" aria-hidden="true">
           {cards.map((c, i) => (
             <div key={c.id} className="story-seg">
@@ -123,7 +176,13 @@ export function StoryPlayer({ summary, units, onClose }: Props) {
         </div>
 
         {/* key forces a remount so entrance animations and count-ups replay */}
-        <section key={card.id} className="story-card" aria-live="polite" aria-label={card.label}>
+        <section
+          key={card.id}
+          className={`story-card${reduced ? '' : ` enter-${direction}`}${dragX ? ' dragging' : ''}`}
+          style={dragX ? { transform: `translateX(${dragX}px)`, opacity: 1 - Math.min(Math.abs(dragX) / 600, 0.4) } : undefined}
+          aria-live="polite"
+          aria-label={card.label}
+        >
           {card.content}
         </section>
 
@@ -133,10 +192,10 @@ export function StoryPlayer({ summary, units, onClose }: Props) {
           </div>
         )}
 
-        <button className="story-nav prev" onClick={prev} aria-label="Previous card" disabled={index === 0} />
+        <button className="story-nav prev" onClick={tap(prev)} aria-label="Previous card" disabled={index === 0} />
         <button
           className="story-nav next"
-          onClick={last ? onClose : next}
+          onClick={tap(last ? onClose : next)}
           aria-label={last ? 'Finish' : 'Next card'}
           onPointerDown={() => setPaused(true)}
           onPointerUp={() => setPaused(false)}

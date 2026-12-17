@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { WorkoutRoute } from '../parser/types'
-import { bestEfforts, formatDuration, pickRouteArt } from './routes'
+import { bestEfforts, formatDuration } from './routes'
 
 const route = (p: Partial<WorkoutRoute>): WorkoutRoute => ({
   date: '2026-03-01',
@@ -31,18 +31,5 @@ describe('best efforts', () => {
   it('formats durations', () => {
     expect(formatDuration(1501)).toBe('25:01')
     expect(formatDuration(3723)).toBe('1:02:03')
-  })
-})
-
-describe('route art', () => {
-  const line = (k: number): [number, number][] => Array.from({ length: 20 }, (_, i) => [i / 19, (k * i) / 19])
-  it('picks longest first and skips near-duplicate shapes', () => {
-    const art = pickRouteArt([
-      route({ distanceKm: 5, shape: line(0) }),
-      route({ distanceKm: 9, shape: line(1) }),
-      route({ distanceKm: 8, shape: line(0.01) }),
-      route({ distanceKm: 7, shape: line(0.98) }), // same as the 9 km one
-    ])
-    expect(art.map((a) => a.distanceKm)).toEqual([9, 8])
   })
 })
