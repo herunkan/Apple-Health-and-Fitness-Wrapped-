@@ -11,10 +11,10 @@
   background: #0b0b0c;
   color: #f5f5f7;
   font-family: var(--sans);
-  padding: 7cqw 6.5cqw 5cqw;
+  padding: 6cqw 6.5cqw 4.5cqw;
   display: flex;
   flex-direction: column;
-  gap: 3.6cqw;
+  gap: 2.9cqw;
   overflow: hidden;
 }
 
@@ -88,7 +88,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   opacity: 0.65;
-  margin-bottom: 1.6cqw;
+  margin-bottom: 1.2cqw;
 }
 
 .poster .heatmap {
@@ -135,18 +135,18 @@
 .poster-multiple {
   background: #161618;
   border-radius: 3cqw;
-  padding: 2.6cqw 3cqw;
+  padding: 2.2cqw 2.8cqw;
 }
 
 .poster-mval {
-  font-size: 4.8cqw;
+  font-size: 4.3cqw;
   font-weight: 800;
   letter-spacing: -0.03em;
 }
 
 .poster-mini {
   width: 100%;
-  height: 7cqw;
+  height: 5.5cqw;
   margin: 1.4cqw 0;
   display: block;
 }
@@ -167,12 +167,12 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 2cqw;
-  padding-top: 3cqw;
+  padding-top: 2.4cqw;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .poster-records dd {
-  font-size: 4.4cqw;
+  font-size: 4cqw;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -225,4 +225,27 @@
   border-radius: 18px;
   overflow: hidden;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+.poster-routes {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2cqw 2.4cqw;
+}
+
+.poster-route {
+  margin: 0;
+}
+
+.poster-route svg {
+  width: 100%;
+  aspect-ratio: 1;
+  display: block;
+}
+
+.poster-route figcaption {
+  font-size: 2.2cqw;
+  opacity: 0.6;
+  text-align: center;
+  margin-top: 0.4cqw;
 }

@@ -1,4 +1,5 @@
 import { fmt } from '../../format'
+import { formatDuration, type BestEfforts } from '../../metrics/routes'
 import { CountUp } from './CountUp'
 
 export function Delta({ now, before, paced }: { now: number; before: number | null; paced?: boolean }) {
@@ -22,3 +23,22 @@ export function Big({ value, format, unit }: { value: number; format: (n: number
   )
 }
 
+
+/** Fastest 1 km and 5 km, with a PR badge when they beat last year's. */
+export function BestEffortsRow({ b }: { b: BestEfforts }) {
+  const items = [
+    { label: 'Fastest 1 km', now: b.oneK, before: b.previousOneK },
+    { label: 'Fastest 5 km', now: b.fiveK, before: b.previousFiveK },
+  ].filter((x) => x.now !== null)
+  return (
+    <div className="story-efforts">
+      {items.map((x) => (
+        <div key={x.label}>
+          <span className="dim">{x.label}</span>
+          <strong>{formatDuration(x.now!.seconds)}</strong>
+          {x.before !== null && x.now!.seconds < x.before && <em>PR, {formatDuration(x.before - x.now!.seconds)} faster</em>}
+        </div>
+      ))}
+    </div>
+  )
+}

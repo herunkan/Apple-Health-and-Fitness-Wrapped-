@@ -5,7 +5,7 @@ import { vsLastYear } from './compare'
 import { TurningPointCard } from './TurningPointCard'
 import type { HealthModel } from '../../parser/types'
 import { Bars, Rings, Sparkline, SplitBar, YearGrid } from './charts'
-import { Big, Delta } from './parts'
+import { BestEffortsRow, Big, Delta } from './parts'
 
 export interface StoryCard {
   id: string
@@ -158,6 +158,7 @@ export function buildStoryCards(s: YearSummary, units: Units): StoryCard[] {
                   {shortDate(d.longestWorkout.date)}.
                 </p>
               )}
+              {s.bestEfforts && <BestEffortsRow b={s.bestEfforts} />}
               <Delta now={d.totalKm} before={d.previousTotalKm} paced={paced} />
             </>
           ),
