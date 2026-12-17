@@ -27,6 +27,7 @@ function model(workouts: WorkoutSummary[], activity: ActivityDay[] = []): Health
     vo2max: [],
     weightKg: [],
     sleep: [],
+    routes: [],
     stats: { recordsSeen: 0, workoutsSeen: 0, parseMs: 0 },
   }
 }

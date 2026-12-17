@@ -6,6 +6,7 @@ import { addDays, daysBetween, eachDay } from '../parser/dates'
 import type { ActivityDay, HealthModel, SleepNight, WorkoutSummary } from '../parser/types'
 import { STEPS_BENCHMARK, SLEEP_GUIDELINE_HOURS, vo2Percentile, type Vo2Percentile } from './norms'
 import { choosePersona, type PersonaResult } from './persona'
+import { bestEfforts, pickRouteArt, type BestEfforts, type RouteArt } from './routes'
 import { findTurningPoint, type TurningPoint } from './turningPoint'
 import { workoutLabel } from './workoutTypes'
 
@@ -101,6 +102,10 @@ export interface YearSummary {
   sleep: SleepSummary | null
   weight: WeightSummary | null
   turningPoint: TurningPoint | null
+  /** Fastest 1 km / 5 km on GPS runs; null without route files. */
+  bestEfforts: BestEfforts | null
+  /** Up to 12 route shapes for the poster. */
+  routeArt: RouteArt[]
   /** One row per month of the period, for the poster's charts. */
   monthly: MonthRow[]
   persona: PersonaResult
@@ -249,6 +254,8 @@ export function computeSummary(model: HealthModel, period: Period): YearSummary 
     sleep: sleepSummary(inP(model.sleep, period), hasPrev ? inP(model.sleep, prevPeriod) : null),
     weight: weightSummary(inP(model.weightKg, period)),
     turningPoint: findTurningPoint({ activity, workouts, steps: inP(model.steps, period), sleep: inP(model.sleep, period) }),
+    bestEfforts: bestEfforts(inP(model.routes ?? [], period), hasPrev ? inP(model.routes ?? [], prevPeriod) : null),
+    routeArt: pickRouteArt(inP(model.routes ?? [], period)),
     monthly: monthlyRows(period, activity, workouts, inP(model.sleep, period), inP(model.vo2max, period), inP(model.steps, period), inP(model.weightKg, period)),
   }
   return { ...summary, persona: choosePersona(summary, workouts) }

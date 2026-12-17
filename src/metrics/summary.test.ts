@@ -34,6 +34,7 @@ function model(partial: Partial<HealthModel>): HealthModel {
     vo2max: [],
     weightKg: [],
     sleep: [],
+    routes: [],
     stats: { recordsSeen: 0, workoutsSeen: 0, parseMs: 0 },
     ...partial,
   }

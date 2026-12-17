@@ -1,5 +1,6 @@
 import { localDate, localHour, localMinuteOfDay, toEpochMs, daysBetween } from './dates'
-import type { ActivityDay, DailyValue, HealthModel, SleepNight, WorkoutSummary } from './types'
+import type { RouteSummary } from './gpx'
+import type { ActivityDay, DailyValue, HealthModel, SleepNight, WorkoutRoute, WorkoutSummary } from './types'
 import { getAttribute, parseAttributes, type TagHandler } from './xmlScanner'
 
 const STEP = 'HKQuantityTypeIdentifierStepCount'
@@ -58,6 +59,7 @@ export class HealthAggregator implements TagHandler {
   private vo2: DailyValue[] = []
   private weights = new Map<string, number[]>()
   private sleepSegments: SleepSegment[] = []
+  private routes = new Map<string, RouteSummary>()
 
   recordsSeen = 0
 
@@ -75,6 +77,13 @@ export class HealthAggregator implements TagHandler {
         // multisport <WorkoutActivity>, which would double count.
         if (this.current && this.stack[this.stack.length - 1] === 'Workout') {
           this.onWorkoutStatistics(getTag())
+        }
+        break
+      case 'FileReference':
+        // <Workout><WorkoutRoute><FileReference path="/workout-routes/route_….gpx"/>
+        if (this.current && this.stack[this.stack.length - 1] === 'WorkoutRoute') {
+          const path = getAttribute(getTag(), 'path')
+          if (path) this.current.routeFile = path.split('/').pop()
         }
         break
       case 'ActivitySummary':
@@ -212,6 +221,11 @@ export class HealthAggregator implements TagHandler {
     else if (unit === 'km') this.distanceUnitVotes.km++
   }
 
+  /** Called for each GPX file in the zip, in whatever order the zip has them. */
+  addRoute(route: RouteSummary): void {
+    this.routes.set(route.file, route)
+  }
+
   // --------------------------------------------------------------- activity
 
   private onActivitySummary(tag: string): void {
@@ -261,8 +275,26 @@ export class HealthAggregator implements TagHandler {
         .map(([date, list]) => ({ date, value: round(list.reduce((s, v) => s + v, 0) / list.length, 2) }))
         .sort(byDate),
       sleep: buildSleepNights(this.sleepSegments),
+      routes: this.linkRoutes(),
       stats: { recordsSeen: this.recordsSeen, workoutsSeen: this.workouts.length, parseMs },
     }
+  }
+
+  private linkRoutes(): WorkoutRoute[] {
+    const out: WorkoutRoute[] = []
+    for (const w of this.workouts) {
+      const r = w.routeFile ? this.routes.get(w.routeFile) : undefined
+      if (!r) continue
+      out.push({
+        date: w.date,
+        type: w.type,
+        distanceKm: r.distanceKm,
+        best1kSeconds: r.best1kSeconds,
+        best5kSeconds: r.best5kSeconds,
+        shape: r.shape,
+      })
+    }
+    return out
   }
 
   /**

@@ -1,5 +1,6 @@
 import { Unzip, UnzipInflate, UnzipPassThrough } from 'fflate'
 import { HealthAggregator } from './aggregator'
+import { parseGpx } from './gpx'
 import type { HealthModel } from './types'
 import { XmlTagScanner } from './xmlScanner'
 
@@ -53,6 +54,23 @@ export async function parseExport(
     unzip.register(UnzipInflate)
     unzip.register(UnzipPassThrough)
     unzip.onfile = (file) => {
+      if (isRouteFile(file.name)) {
+        const chunks: Uint8Array[] = []
+        file.ondata = (err, data, final) => {
+          if (err) return void (pending = err)
+          chunks.push(data)
+          if (!final) return
+          try {
+            const text = new TextDecoder().decode(concat(chunks))
+            const route = parseGpx(file.name.split('/').pop()!, text)
+            if (route) agg.addRoute(route)
+          } catch {
+            // A broken route file shouldn't stop the whole export.
+          }
+        }
+        file.start()
+        return
+      }
       if (foundXml || !isExportXml(file.name)) return
       foundXml = true
       file.ondata = (err, data, final) => {
@@ -109,4 +127,21 @@ export function isExportXml(path: string): boolean {
   if (path.startsWith('__MACOSX/') || path.includes('/__MACOSX/')) return false
   const base = path.split('/').pop() ?? ''
   return base === 'export.xml'
+}
+
+/** GPX route files: `workout-routes/*.gpx` at any depth, skipping macOS metadata. */
+export function isRouteFile(path: string): boolean {
+  if (path.startsWith('__MACOSX/') || path.includes('/__MACOSX/')) return false
+  return /(^|\/)workout-routes\/[^/]+\.gpx$/i.test(path)
+}
+
+function concat(chunks: Uint8Array[]): Uint8Array {
+  if (chunks.length === 1) return chunks[0]
+  const out = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0))
+  let o = 0
+  for (const c of chunks) {
+    out.set(c, o)
+    o += c.length
+  }
+  return out
 }

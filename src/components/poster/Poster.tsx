@@ -1,4 +1,5 @@
 import { distance, fmt, fmtInt, hoursMinutes, shortDate, weight } from '../../format'
+import { formatDuration, type RouteArt } from '../../metrics/routes'
 import type { MonthRow, YearSummary } from '../../metrics/summary'
 import type { HealthModel } from '../../parser/types'
 import { Heatmap } from '../Heatmap'
@@ -32,6 +33,7 @@ export function Poster({ summary: s, units, showWeight }: Props) {
   ]
 
   const records: [string, string][] = []
+  if (s.bestEfforts?.fiveK) records.push([formatDuration(s.bestEfforts.fiveK.seconds), 'fastest 5 km'])
   if (s.rings.longestStreak.days > 1) records.push([`${s.rings.longestStreak.days} days`, 'longest ring streak'])
   if (s.distance.longestWorkout)
     records.push([hoursMinutes(s.distance.longestWorkout.minutes / 60), `longest session · ${s.distance.longestWorkout.label.toLowerCase()}`])
@@ -41,6 +43,7 @@ export function Poster({ summary: s, units, showWeight }: Props) {
       `farthest · ${s.distance.longestDistance.label.toLowerCase()}`,
     ])
   if (s.steps) records.push([fmtInt(s.steps.bestDay.steps), `steps on ${shortDate(s.steps.bestDay.date)}`])
+  records.splice(4)
 
   const body: { title: string; value: string; values: (number | null)[]; guide?: number; note: string }[] = []
   if (s.vo2max)
@@ -120,6 +123,17 @@ export function Poster({ summary: s, units, showWeight }: Props) {
         </section>
       )}
 
+      {s.routeArt.length >= 3 && (
+        <section className="poster-block">
+          <h2>Where you went</h2>
+          <div className="poster-routes">
+            {s.routeArt.slice(0, 8).map((r) => (
+              <RouteShape key={r.date + r.distanceKm} route={r} units={units} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {body.length > 0 && (
         <section className="poster-body">
           {body.map((b) => (
@@ -157,7 +171,7 @@ function MonthlyMix({ rows, top }: { rows: MonthRow[]; top: string[] }) {
   const totals = rows.map((r) => Object.values(r.workoutMinutes).reduce((a, b) => a + b, 0))
   const max = Math.max(...totals, 1)
   const W = 300
-  const H = 64
+  const H = 52
   const bw = W / rows.length
   return (
     <svg className="poster-mix" viewBox={`0 0 ${W} ${H + 16}`} aria-hidden="true">
@@ -174,7 +188,7 @@ function MonthlyMix({ rows, top }: { rows: MonthRow[]; top: string[] }) {
               y -= h
               return h > 0 ? <rect key={k} x={i * bw + 2} y={y} width={bw - 4} height={h} fill={p.c} /> : null
             })}
-            <text x={i * bw + bw / 2} y={H + 14} textAnchor="middle">
+            <text x={i * bw + bw / 2} y={H + 13} textAnchor="middle" fontSize={7} fill="#f5f5f7" fillOpacity={0.55}>
               {'JFMAMJJASOND'[+r.month.slice(5) - 1]}
             </text>
           </g>
@@ -201,5 +215,21 @@ function MiniLine({ values, guide }: { values: (number | null)[]; guide?: number
       {guide !== undefined && <line x1={0} x2={W} y1={y(guide)} y2={y(guide)} className="guide" />}
       <path d={d} fill="none" stroke="#a6ff00" strokeWidth={2.2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
+  )
+}
+
+/** One route as an abstract line: no map, no coordinates, ends trimmed. */
+function RouteShape({ route, units }: { route: RouteArt; units: HealthModel['units'] }) {
+  const d = route.shape.map(([x, y], i) => `${i ? 'L' : 'M'}${(4 + x * 92).toFixed(1)},${(4 + y * 92).toFixed(1)}`).join(' ')
+  const dist = distance(route.distanceKm, units, 1)
+  return (
+    <figure className="poster-route">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d={d} fill="none" stroke="#a6ff00" strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+      <figcaption>
+        {dist.value} {dist.unit}
+      </figcaption>
+    </figure>
   )
 }

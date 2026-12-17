@@ -34,6 +34,20 @@ export interface WorkoutSummary {
   durationMinutes: number
   distanceKm: number | null
   energyKcal: number | null
+  /** GPX file of the workout's route, if it has one. */
+  routeFile?: string
+}
+
+/** A workout's GPS route, reduced to numbers and a relative shape (no coordinates). */
+export interface WorkoutRoute {
+  date: LocalDate
+  /** HealthKit workout type of the workout this route belongs to. */
+  type: string
+  distanceKm: number
+  best1kSeconds: number | null
+  best5kSeconds: number | null
+  /** Points in a unit box; first and last 300 m trimmed. */
+  shape: [number, number][]
 }
 
 export interface DailyValue {
@@ -81,6 +95,8 @@ export interface HealthModel {
   /** Body weight per weigh-in day (mean of that day), kg. */
   weightKg: DailyValue[]
   sleep: SleepNight[]
+  /** Routes linked to workouts; empty when the export had no GPX files. */
+  routes: WorkoutRoute[]
   stats: {
     recordsSeen: number
     workoutsSeen: number

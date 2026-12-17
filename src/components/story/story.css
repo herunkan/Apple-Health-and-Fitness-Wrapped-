@@ -565,3 +565,37 @@
   font-size: 13px;
   white-space: nowrap;
 }
+
+.story-efforts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3cqw;
+  margin-top: 1cqw;
+}
+
+.story-efforts div {
+  display: flex;
+  flex-direction: column;
+  padding: 3cqw 3.6cqw;
+  border-radius: 3cqw;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.story-efforts span {
+  font-size: 3.2cqw;
+}
+
+.story-efforts strong {
+  font-size: 7.5cqw;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #a6ff00;
+  font-variant-numeric: tabular-nums;
+}
+
+.story-efforts em {
+  font-style: normal;
+  font-size: 3cqw;
+  font-weight: 700;
+  color: #a6ff00;
+}

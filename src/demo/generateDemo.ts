@@ -8,7 +8,7 @@
  * spring of the latest year, sleeps steadily and slowly gets fitter.
  */
 import { addDays, eachDay } from '../parser/dates'
-import type { ActivityDay, DailyValue, HealthModel, SleepNight, WorkoutSummary } from '../parser/types'
+import type { ActivityDay, DailyValue, HealthModel, SleepNight, WorkoutRoute, WorkoutSummary } from '../parser/types'
 
 /** Small, fast, seeded random number generator (mulberry32). */
 function rng(seed: number) {
@@ -42,6 +42,7 @@ export function generateDemoModel(today: string): HealthModel {
   const vo2max: DailyValue[] = []
   const weightKg: DailyValue[] = []
   const sleep: SleepNight[] = []
+  const routes: WorkoutRoute[] = []
 
   days.forEach((date, i) => {
     const dow = new Date(`${date}T12:00:00Z`).getUTCDay() // 0 = Sunday
@@ -84,6 +85,18 @@ export function generateDemoModel(today: string): HealthModel {
       if (dow === 3 && date < strengthFrom && r() < 0.6) add(YOGA, 19, 30 + r() * 20, null)
     }
     workouts.push(...todays)
+    for (const w of todays) {
+      if ((w.type !== RUN && w.type !== HIKE) || !w.distanceKm) continue
+      const pace = (w.durationMinutes * 60) / w.distanceKm // seconds per km
+      routes.push({
+        date,
+        type: w.type,
+        distanceKm: w.distanceKm,
+        best1kSeconds: w.type === RUN ? Math.round(pace * (0.86 + r() * 0.06)) : null,
+        best5kSeconds: w.type === RUN && w.distanceKm >= 5 ? Math.round(5 * pace * (0.95 + r() * 0.04)) : null,
+        shape: demoShape(r),
+      })
+    }
 
     const workoutMin = todays.reduce((a, w) => a + w.durationMinutes, 0)
     const exercise = Math.max(0, Math.round(workoutMin * 0.9 + 14 + r() * 24 + (holiday ? -10 : 0)))
@@ -142,8 +155,34 @@ export function generateDemoModel(today: string): HealthModel {
     vo2max,
     weightKg,
     sleep,
+    routes,
     stats: { recordsSeen: 0, workoutsSeen: workouts.length, parseMs: 0 },
   }
+}
+
+/** A made-up wobbly loop or out-and-back, in a unit box. */
+function demoShape(r: () => number): [number, number][] {
+  const loop = r() < 0.6
+  const k = [r() * 0.35, r() * 0.25, r() * 0.15]
+  const ph = [r() * 6.28, r() * 6.28, r() * 6.28]
+  const stretch = 0.5 + r() * 0.8
+  const pts: [number, number][] = []
+  for (let i = 0; i < 120; i++) {
+    const a = (i / 119) * Math.PI * 2
+    if (loop) {
+      const rad = 1 + k[0] * Math.sin(2 * a + ph[0]) + k[1] * Math.sin(3 * a + ph[1]) + k[2] * Math.sin(5 * a + ph[2])
+      pts.push([Math.cos(a) * rad * stretch, Math.sin(a) * rad])
+    } else {
+      const s = i < 60 ? i / 59 : (119 - i) / 59
+      pts.push([s * 2 + k[0] * Math.sin(s * 9 + ph[0]) + (i < 60 ? 0 : 0.04), k[1] * 2 * Math.sin(s * 5 + ph[1]) + (i < 60 ? 0 : 0.04)])
+    }
+  }
+  const xs = pts.map((p) => p[0])
+  const ys = pts.map((p) => p[1])
+  const minX = Math.min(...xs)
+  const minY = Math.min(...ys)
+  const size = Math.max(Math.max(...xs) - minX, Math.max(...ys) - minY)
+  return pts.map(([x, y]) => [Math.round(((x - minX) / size) * 1000) / 1000, Math.round(((y - minY) / size) * 1000) / 1000])
 }
 
 /** Today's date in the browser's time zone, `YYYY-MM-DD`. */
