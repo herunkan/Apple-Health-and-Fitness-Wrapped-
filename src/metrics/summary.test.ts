@@ -73,10 +73,21 @@ describe('computeSummary', () => {
     expect(s.previous.available).toBe(false)
     expect(s.exercise.previousTotalMinutes).toBeNull()
 
-    const lastYear = eachDay('2025-01-01', '2025-06-30').map((d) => day(d, 20))
+    const lastYear = eachDay('2025-01-01', '2025-03-31').map((d) => day(d, 20))
     s = computeSummary(model({ activity: [...lastYear, ...thisYear] }), Y2026)
     expect(s.previous.available).toBe(true)
-    expect(s.exercise.previousTotalMinutes).toBe(181 * 20)
+    expect(s.previous.paceAdjusted).toBe(false)
+    expect(s.exercise.previousTotalMinutes).toBe(90 * 20)
+  })
+
+  it('compares at the same daily pace when last year was only partly tracked', () => {
+    const thisYear = eachDay('2026-01-01', '2026-12-31').map((d) => day(d, 40))
+    const lastYear = eachDay('2025-09-20', '2025-12-31').map((d) => day(d, 30)) // watch arrived in September
+    const s = computeSummary(model({ activity: [...lastYear, ...thisYear] }), Y2026)
+    expect(s.previous.paceAdjusted).toBe(true)
+    // 103 days at 30 min, scaled to 365 days at the same pace.
+    expect(s.exercise.previousTotalMinutes).toBe(365 * 30)
+    expect(s.rings.previous?.allClosedDays).toBe(365)
   })
 
   it('ranks the sport mix by time and spots a mid-year switch', () => {

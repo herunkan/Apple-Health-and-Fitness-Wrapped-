@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { DropZone } from './components/DropZone'
+import { StoryPlayer } from './components/story/StoryPlayer'
 import { SummaryView } from './components/SummaryView'
 import { fmt } from './format'
 import { availablePeriods, computeSummary, defaultPeriod } from './metrics/summary'
@@ -96,6 +97,7 @@ function Results({ model, onReset }: { model: HealthModel; onReset: () => void }
   const period = periods.find((p) => p.id === periodId) ?? periods[0]
   const summary = useMemo(() => computeSummary(model, period), [model, period])
   const partial = summary.dataThrough && summary.dataThrough < period.end
+  const [playing, setPlaying] = useState(false)
 
   return (
     <>
@@ -119,12 +121,16 @@ function Results({ model, onReset }: { model: HealthModel; onReset: () => void }
               </option>
             ))}
           </select>
+          <button className="button" onClick={() => setPlaying(true)}>
+            Play your story
+          </button>
           <button className="button secondary" onClick={onReset}>
             New file
           </button>
         </div>
       </header>
       <SummaryView summary={summary} units={model.units} />
+      {playing && <StoryPlayer summary={summary} units={model.units} onClose={() => setPlaying(false)} />}
       <p className="footnote">
         Read {fmt(model.stats.recordsSeen / 1e6, 1)} million records in {fmt(model.stats.parseMs / 1000, 1)} s, all on this
         device. Not medical advice.
