@@ -112,15 +112,7 @@ function Results({ model, demo, onReset }: { model: HealthModel; demo?: boolean;
 
   return (
     <>
-      <header className="results-header">
-        <div>
-          <div className="eyebrow">{demo ? 'Sample data · a made-up year' : 'Your year in review'}</div>
-          <h1>{period.label}</h1>
-          <p>
-            {partial ? `So far, through ${summary.dataThrough}` : `${period.start} to ${period.end}`}
-            {summary.previous.available ? ` · compared with ${summary.previous.period.label}` : ''}
-          </p>
-        </div>
+      <div className="results-bar">
         <div className="controls">
           <label htmlFor="period" className="sub">
             Year
@@ -132,17 +124,33 @@ function Results({ model, demo, onReset }: { model: HealthModel; demo?: boolean;
               </option>
             ))}
           </select>
-          <button className="button" onClick={() => setPlaying(true)}>
-            Play your story
-          </button>
-          <button className="button secondary" onClick={() => setPoster(true)}>
-            Poster
-          </button>
-          <button className="button secondary" onClick={onReset}>
-            New file
-          </button>
         </div>
-      </header>
+        <button className="button secondary" onClick={onReset}>
+          New file
+        </button>
+      </div>
+
+      {/* The story is the main event, so it gets the middle of the screen. */}
+      <section className="results-hero">
+        <div className="eyebrow">{demo ? 'Sample data · a made-up year' : 'Your year in review'}</div>
+        <h1>{period.label}</h1>
+        <p className="results-hero-ready">Your wrap is ready.</p>
+        <button className="button play-button" onClick={() => setPlaying(true)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5v14l11-7z" fill="currentColor" />
+          </svg>
+          Play your story
+        </button>
+        <button className="link-button" onClick={() => setPoster(true)}>
+          Or get the one-page poster
+        </button>
+        <p className="results-hero-sub">
+          {partial ? `So far, through ${summary.dataThrough}` : `${period.start} to ${period.end}`}
+          {summary.previous.available ? ` · compared with ${summary.previous.period.label}` : ''}
+        </p>
+      </section>
+
+      <h2 className="results-details">All the numbers</h2>
       <SummaryView summary={summary} units={model.units} />
       {poster && <PosterView summary={summary} units={model.units} onClose={() => setPoster(false)} />}
       {playing && <StoryPlayer summary={summary} units={model.units} onClose={() => setPlaying(false)} />}
