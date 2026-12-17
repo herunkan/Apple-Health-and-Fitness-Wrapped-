@@ -8,7 +8,8 @@ VO2 max, sleep and weight, compared with last year and with public norms.
 and there is no server.
 
 > Status: v1 features are in: parser, stats screen, story, poster, PNG export
-> and a sample-data demo. Route art and best efforts from GPX come next.
+> a sample-data demo, and fastest 1 km / 5 km from GPX routes. Live at
+> https://herunkan.github.io/Apple-Health-and-Fitness-Wrapped-/
 
 ## Run it locally
 

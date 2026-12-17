@@ -1,5 +1,5 @@
 import { distance, fmt, fmtInt, hoursMinutes, shortDate, weight } from '../../format'
-import { formatDuration, type RouteArt } from '../../metrics/routes'
+import { formatDuration } from '../../metrics/routes'
 import type { MonthRow, YearSummary } from '../../metrics/summary'
 import type { HealthModel } from '../../parser/types'
 import { Heatmap } from '../Heatmap'
@@ -123,17 +123,6 @@ export function Poster({ summary: s, units, showWeight }: Props) {
         </section>
       )}
 
-      {s.routeArt.length >= 3 && (
-        <section className="poster-block">
-          <h2>Where you went</h2>
-          <div className="poster-routes">
-            {s.routeArt.slice(0, 8).map((r) => (
-              <RouteShape key={r.date + r.distanceKm} route={r} units={units} />
-            ))}
-          </div>
-        </section>
-      )}
-
       {body.length > 0 && (
         <section className="poster-body">
           {body.map((b) => (
@@ -215,21 +204,5 @@ function MiniLine({ values, guide }: { values: (number | null)[]; guide?: number
       {guide !== undefined && <line x1={0} x2={W} y1={y(guide)} y2={y(guide)} className="guide" />}
       <path d={d} fill="none" stroke="#a6ff00" strokeWidth={2.2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
-  )
-}
-
-/** One route as an abstract line: no map, no coordinates, ends trimmed. */
-function RouteShape({ route, units }: { route: RouteArt; units: HealthModel['units'] }) {
-  const d = route.shape.map(([x, y], i) => `${i ? 'L' : 'M'}${(4 + x * 92).toFixed(1)},${(4 + y * 92).toFixed(1)}`).join(' ')
-  const dist = distance(route.distanceKm, units, 1)
-  return (
-    <figure className="poster-route">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <path d={d} fill="none" stroke="#a6ff00" strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" />
-      </svg>
-      <figcaption>
-        {dist.value} {dist.unit}
-      </figcaption>
-    </figure>
   )
 }

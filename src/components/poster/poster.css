@@ -14,6 +14,7 @@
   padding: 6cqw 6.5cqw 4.5cqw;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 2.9cqw;
   overflow: hidden;
 }
@@ -178,7 +179,6 @@
 }
 
 .poster-footer {
-  margin-top: auto;
   display: flex;
   justify-content: space-between;
   gap: 3cqw;
@@ -192,22 +192,49 @@
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(0, 0, 0, 0.92);
-  backdrop-filter: blur(12px);
+  /* Solid black so nothing from the page behind shows through. */
+  background: #000;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 16px;
+  gap: 12px;
+  padding: 12px 16px 16px;
   overflow: auto;
 }
 
 .poster-toolbar {
+  /* One row, so the poster below can be sized to fit the rest of the screen. */
+  position: relative;
   display: flex;
   gap: 10px;
   align-items: center;
-  flex-wrap: wrap;
   justify-content: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  width: min(540px, 100%);
+}
+
+.poster-toolbar .button {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+.poster-toolbar .poster-close {
+  margin-left: auto;
+  width: 40px;
+  padding: 0;
+}
+
+.poster-status {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  z-index: 1;
 }
 
 .poster-toolbar label {
@@ -220,32 +247,10 @@
 }
 
 .poster-stage {
-  width: min(540px, 100%, (100dvh - 110px) * 9 / 16);
+  /* 40px toolbar + gaps and padding = 80px; the whole poster always fits on screen. */
+  width: min(540px, 100%, (100dvh - 80px) * 9 / 16);
   flex: none;
   border-radius: 18px;
   overflow: hidden;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
-}
-
-.poster-routes {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 2cqw 2.4cqw;
-}
-
-.poster-route {
-  margin: 0;
-}
-
-.poster-route svg {
-  width: 100%;
-  aspect-ratio: 1;
-  display: block;
-}
-
-.poster-route figcaption {
-  font-size: 2.2cqw;
-  opacity: 0.6;
-  text-align: center;
-  margin-top: 0.4cqw;
 }

@@ -1,5 +1,4 @@
 import type { WorkoutRoute } from '../parser/types'
-import { workoutLabel } from './workoutTypes'
 
 const RUN = 'HKWorkoutActivityTypeRunning'
 
@@ -39,43 +38,6 @@ export function bestEfforts(routes: WorkoutRoute[], previous: WorkoutRoute[] | n
     previousOneK: previous ? (best(previous, 'best1kSeconds', MIN_1K_SECONDS)?.seconds ?? null) : null,
     previousFiveK: previous ? (best(previous, 'best5kSeconds', MIN_5K_SECONDS)?.seconds ?? null) : null,
   }
-}
-
-export interface RouteArt {
-  shape: [number, number][]
-  label: string
-  distanceKm: number
-  date: string
-}
-
-/**
- * Up to `count` route shapes for the poster: longest first, skipping routes
- * that look almost the same as one already picked (the same loop run often).
- */
-export function pickRouteArt(routes: WorkoutRoute[], count = 12): RouteArt[] {
-  const picked: RouteArt[] = []
-  const sorted = routes.filter((r) => r.shape.length >= 10).sort((a, b) => b.distanceKm - a.distanceKm)
-  for (const r of sorted) {
-    if (picked.some((p) => shapeDistance(p.shape, r.shape) < 0.06)) continue
-    picked.push({ shape: r.shape, label: workoutLabel(r.type), distanceKm: r.distanceKm, date: r.date })
-    if (picked.length === count) break
-  }
-  return picked
-}
-
-/** Mean distance between two shapes, sampled at the same fractions (also tries one reversed). */
-function shapeDistance(a: [number, number][], b: [number, number][]): number {
-  const n = 30
-  let fwd = 0
-  let rev = 0
-  for (let i = 0; i < n; i++) {
-    const pa = a[Math.floor((i / (n - 1)) * (a.length - 1))]
-    const pb = b[Math.floor((i / (n - 1)) * (b.length - 1))]
-    const pr = b[Math.floor(((n - 1 - i) / (n - 1)) * (b.length - 1))]
-    fwd += Math.hypot(pa[0] - pb[0], pa[1] - pb[1])
-    rev += Math.hypot(pa[0] - pr[0], pa[1] - pr[1])
-  }
-  return Math.min(fwd, rev) / n
 }
 
 /** 1,234 seconds -> "20:34"; an hour or more -> "1:02:03". */
