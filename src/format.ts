@@ -37,7 +37,8 @@ export function clock(minutes: number): string {
 export function hoursMinutes(hours: number): string {
   const h = Math.floor(hours)
   const m = Math.round((hours - h) * 60)
-  return m === 60 ? `${h + 1}h 0m` : `${h}h ${m}m`
+  if (m === 60) return `${h + 1}h 0m`
+  return h === 0 ? `${m}m` : `${h}h ${m}m`
 }
 
 /** Percent change with a sign, or null if there's nothing to compare. */

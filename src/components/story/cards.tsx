@@ -376,11 +376,11 @@ export function buildStoryCards(s: YearSummary, units: Units): StoryCard[] {
   )
 
   // 13. Summary
-  const stats: [string, string][] = [
-    [fmtInt(s.exercise.totalMinutes), 'exercise minutes'],
-    [fmtInt(s.sportMix.totalSessions), 'workouts'],
-    [fmtInt(r.allClosedDays), 'ring-closed days'],
-  ]
+  // Leave out anything that is zero (an iPhone-only year has no rings or workouts).
+  const stats: [string, string][] = []
+  if (s.exercise.totalMinutes > 0) stats.push([fmtInt(s.exercise.totalMinutes), 'exercise minutes'])
+  if (s.sportMix.totalSessions > 0) stats.push([fmtInt(s.sportMix.totalSessions), 'workouts'])
+  if (r.allClosedDays > 0) stats.push([fmtInt(r.allClosedDays), 'ring-closed days'])
   if (d.totalKm >= 1) stats.push([`${dist.value} ${dist.unit}`, 'in workouts'])
   if (st) stats.push([fmtInt(st.dailyAverage), 'steps a day'])
   if (sl) stats.push([hoursMinutes(sl.averageHours), 'sleep a night'])

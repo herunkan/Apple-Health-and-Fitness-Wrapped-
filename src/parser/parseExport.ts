@@ -92,9 +92,18 @@ export async function parseExport(
 
   const push = (chunk: Uint8Array, final: boolean) => {
     bytesRead += chunk.length
-    if (unzip) unzip.push(chunk, final)
-    else feedText(chunk, final)
-    if (pending) throw pending
+    try {
+      if (unzip) unzip.push(chunk, final)
+      else feedText(chunk, final)
+      if (pending) throw pending
+    } catch (e) {
+      if (unzip && !(e instanceof ExportError)) {
+        throw new ExportError(
+          'That zip looks damaged or incomplete. Export again from the Health app, and wait for the file to finish copying before you drop it here.',
+        )
+      }
+      throw e
+    }
     report()
   }
 
@@ -122,11 +131,19 @@ export async function parseExport(
   return model
 }
 
-/** `export.xml` at any depth, but not `export_cda.xml` or macOS `__MACOSX/._export.xml` files. */
+/**
+ * The main export file. It is `export.xml` in English, but iPhones set to other
+ * languages translate the name (e.g. `导出.xml`), so accept any .xml at the top
+ * of the export folder except the clinical `*_cda.xml` and macOS `._` files.
+ */
 export function isExportXml(path: string): boolean {
   if (path.startsWith('__MACOSX/') || path.includes('/__MACOSX/')) return false
-  const base = path.split('/').pop() ?? ''
-  return base === 'export.xml'
+  const parts = path.split('/')
+  const base = parts.pop() ?? ''
+  if (base === 'export.xml') return true
+  if (!/\.xml$/i.test(base) || /_cda\.xml$/i.test(base) || base.startsWith('._')) return false
+  // Only directly inside the export folder (or the zip root), never in subfolders like workout-routes/.
+  return parts.length === 0 || (parts.length === 1 && /health/i.test(parts[0])) || parts.at(-1) === 'apple_health_export'
 }
 
 /** GPX route files: `workout-routes/*.gpx` at any depth, skipping macOS metadata. */

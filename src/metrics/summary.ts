@@ -34,6 +34,9 @@ function dataDates(model: HealthModel): string[] {
   const dates: string[] = []
   for (const a of model.activity) if (hasActivity(a)) dates.push(a.date)
   for (const w of model.workouts) dates.push(w.date)
+  // iPhone-only people have no rings or workouts, but still steps and sleep.
+  for (const d of model.steps) dates.push(d.date)
+  for (const n of model.sleep) dates.push(n.date)
   return dates
 }
 
@@ -63,10 +66,19 @@ export function defaultPeriod(model: HealthModel): Period {
   const wanted = String(month >= 11 ? year : year - 1)
   const p = periods.find((x) => x.id === wanted)
   const rolling = periods.find((x) => x.id === 'last-12')!
-  if (!p) return rolling ?? periods[0]
-  const days = model.activity.filter((a) => a.date >= p.start && a.date <= p.end && hasActivity(a)).length
-  return days >= 180 ? p : rolling
+  const days = p ? model.activity.filter((a) => a.date >= p.start && a.date <= p.end && hasActivity(a)).length : 0
+  const pick = p && days >= 180 ? p : (rolling ?? periods[0])
+  // Someone who stopped wearing the watch a while ago would get an empty
+  // "last 12 months"; show their most recent year that has real data instead.
+  const dates = [...new Set(dataDates(model))]
+  const count = (x: Period) => dates.filter((d) => d >= x.start && d <= x.end).length
+  if (count(pick) >= MIN_DAYS_TO_SHOW) return pick
+  const years = periods.filter((x) => x.id !== 'last-12')
+  return years.find((x) => count(x) >= MIN_DAYS_TO_SHOW) ?? [...periods].sort((a, b) => count(b) - count(a))[0]
 }
+
+/** A period with fewer days of data than this isn't worth opening on. */
+const MIN_DAYS_TO_SHOW = 14
 
 function lastDataDate(model: HealthModel): string | null {
   const d = dataDates(model)
