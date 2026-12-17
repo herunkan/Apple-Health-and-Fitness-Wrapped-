@@ -460,3 +460,66 @@
     transition: none;
   }
 }
+
+/* ---------------------------------------------- compare + personas */
+
+.story-compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 3.9cqw;
+  font-variant-numeric: tabular-nums;
+}
+
+.story-compare th,
+.story-compare td {
+  padding: 2.4cqw 0;
+  text-align: right;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.story-compare thead th {
+  font-size: 3.2cqw;
+  opacity: 0.6;
+  font-weight: 600;
+  padding-top: 0;
+}
+
+.story-compare tbody th {
+  text-align: left;
+  font-weight: 600;
+}
+
+.story-compare td {
+  padding-left: 2cqw;
+  white-space: nowrap;
+}
+
+.story-compare td.up {
+  color: #a6ff00;
+  font-weight: 700;
+}
+
+.story-also {
+  display: grid;
+  gap: 2.4cqw;
+  margin-top: 2cqw;
+  padding-top: 3cqw;
+  border-top: 1.5px solid rgba(0, 0, 0, 0.2);
+}
+
+.story-also .story-line {
+  font-size: 3.8cqw;
+  opacity: 0.8;
+}
+
+.story-persona-alt {
+  margin: 0;
+  font-size: 6.4cqw;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.story-also p {
+  margin: 0;
+}

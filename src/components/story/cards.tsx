@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { clock, distance, fmt, fmtInt, hoursMinutes, monthName, shortDate, weight } from '../../format'
 import type { YearSummary } from '../../metrics/summary'
+import { vsLastYear } from './compare'
+import { TurningPointCard } from './TurningPointCard'
 import type { HealthModel } from '../../parser/types'
 import { Bars, Rings, Sparkline, SplitBar, YearGrid } from './charts'
 import { Big, Delta } from './parts'
@@ -16,7 +18,7 @@ export interface StoryCard {
 type Units = HealthModel['units']
 
 /**
- * Builds the 12 chapters from the spec. Cards whose data is missing or too
+ * Builds the story chapters from the spec (plus "You vs last year"). Cards whose data is missing or too
  * thin are left out, so nobody ever sees an empty card.
  */
 export function buildStoryCards(s: YearSummary, units: Units): StoryCard[] {
@@ -116,26 +118,15 @@ export function buildStoryCards(s: YearSummary, units: Units): StoryCard[] {
       : null,
   )
 
-  // 5. The turning point
-  const tp = s.sportMix.turningPoint
+  // 5. The turning point: the biggest month-to-month shift (60%+) in any metric
+  const tp = s.turningPoint
   cards.push(
     tp
       ? {
           id: 'turning-point',
           theme: 'lime',
           label: 'The turning point',
-          content: (
-            <>
-              <p className="story-eyebrow">The turning point</p>
-              <p className="story-headline">
-                In {monthName(tp.month)}, {tp.to.toLowerCase()} took over.
-              </p>
-              <p className="story-line">
-                It made up <strong>{Math.round(tp.share * 100)}%</strong> of your workout time that month, after {tp.from.toLowerCase()} had led
-                the way.
-              </p>
-            </>
-          ),
+          content: <TurningPointCard tp={tp} units={units} />,
         }
       : null,
   )
@@ -294,8 +285,59 @@ export function buildStoryCards(s: YearSummary, units: Units): StoryCard[] {
       : null,
   )
 
-  // 11. Persona
-  const p = s.persona
+  // 11. You vs last year
+  const rows = vsLastYear(s, units)
+  cards.push(
+    rows.length >= 2
+      ? {
+          id: 'vs-last-year',
+          theme: 'dark',
+          label: 'You vs last year',
+          content: (
+            <>
+              <p className="story-eyebrow">
+                {year} vs {s.previous.period.label}
+              </p>
+              <p className="story-headline">You vs last year</p>
+              <table className="story-compare">
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span className="sr-only">Metric</span>
+                    </th>
+                    <th scope="col">{year}</th>
+                    <th scope="col">{s.previous.period.label}</th>
+                    <th scope="col">
+                      <span className="sr-only">Change</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.label}>
+                      <th scope="row">{r.label}</th>
+                      <td>{r.now}</td>
+                      <td className="dim">{r.before}</td>
+                      <td className={r.change >= 0.01 ? 'up' : 'dim'}>
+                        {Math.abs(r.change) < 0.01 ? '=' : `${r.change > 0 ? '▲' : '▼'} ${fmt(Math.abs(r.change) * 100)}%`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {paced && (
+                <p className="story-fine">
+                  {s.previous.period.label} had {s.previous.daysTracked} tracked days, so its totals are scaled to the same daily pace.
+                </p>
+              )}
+            </>
+          ),
+        }
+      : null,
+  )
+
+  // 12. Personas: every one you qualify for, strongest first, up to 3
+  const [main, ...others] = s.persona.personas
   cards.push(
     s.sportMix.totalSessions > 0 || r.daysTracked > 0
       ? {
@@ -305,21 +347,31 @@ export function buildStoryCards(s: YearSummary, units: Units): StoryCard[] {
           content: (
             <>
               <p className="story-eyebrow">This year, you were</p>
-              <p className="story-persona">{p.main.name}</p>
-              <p className="story-line">{p.main.line}</p>
+              <p className="story-persona">{main.name}</p>
+              <p className="story-line">{main.line}</p>
               <ul className="story-facts">
-                {p.main.facts.slice(0, 3).map((f) => (
+                {main.facts.slice(0, 2).map((f) => (
                   <li key={f}>{f}</li>
                 ))}
               </ul>
-              {p.runnerUp && <p className="story-line dim">With a side of {p.runnerUp.name.replace(/^The /, '')}.</p>}
+              {others.length > 0 && (
+                <div className="story-also">
+                  <p className="story-eyebrow">And also</p>
+                  {others.map((o) => (
+                    <div key={o.id}>
+                      <p className="story-persona-alt">{o.name}</p>
+                      <p className="story-line">{o.line}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </>
           ),
         }
       : null,
   )
 
-  // 12. Summary
+  // 13. Summary
   const stats: [string, string][] = [
     [fmtInt(s.exercise.totalMinutes), 'exercise minutes'],
     [fmtInt(s.sportMix.totalSessions), 'workouts'],
@@ -335,7 +387,7 @@ export function buildStoryCards(s: YearSummary, units: Units): StoryCard[] {
     content: (
       <>
         <p className="story-eyebrow">{year} on my wrist</p>
-        <p className="story-persona small">{p.main.name}</p>
+        <p className="story-persona small">{main.name}</p>
         <dl className="story-stats">
           {stats.slice(0, 6).map(([value, label]) => (
             <div key={label}>

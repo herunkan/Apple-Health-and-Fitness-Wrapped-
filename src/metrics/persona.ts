@@ -1,7 +1,7 @@
 /**
  * Personas: one label that sums up the year (spec, "Personas (draft)").
- * Each rule has a strength score (how far past its threshold you are); the
- * highest wins and the runner-up is shown as "with a side of".
+ * Each rule has a strength score (how far past its threshold you are). Every
+ * persona whose rule is met is listed, strongest first, up to 3.
  * Thresholds are first guesses, to tune against real and demo data.
  */
 import type { WorkoutSummary } from '../parser/types'
@@ -16,9 +16,12 @@ export interface Persona {
   score: number
 }
 
+/** Up to this many personas are shown, strongest first. */
+export const MAX_PERSONAS = 3
+
 export interface PersonaResult {
-  main: Persona
-  runnerUp: Persona | null
+  /** 1 to 3 personas the year qualifies for, strongest first. */
+  personas: Persona[]
 }
 
 const STRENGTH = new Set(['Strength training', 'Functional strength'])
@@ -147,8 +150,7 @@ export function choosePersona(s: Omit<YearSummary, 'persona'>, workouts: Workout
     score: 0,
   }
   // Spec: fall back when no rule is met or no single type tops 35% of time.
-  if (candidates.length === 0 || (topShare < 0.35 && candidates[0].score < 0.5)) {
-    return { main: fallback, runnerUp: candidates[0] ?? null }
-  }
-  return { main: candidates[0], runnerUp: candidates[1] ?? null }
+  if (candidates.length === 0) return { personas: [fallback] }
+  if (topShare < 0.35 && candidates[0].score < 0.5) return { personas: [fallback, ...candidates].slice(0, MAX_PERSONAS) }
+  return { personas: candidates.slice(0, MAX_PERSONAS) }
 }

@@ -3,6 +3,7 @@ import { addDays, eachDay } from '../parser/dates'
 import type { ActivityDay, HealthModel, WorkoutSummary } from '../parser/types'
 import { computeSummary } from './summary'
 import { findTurningPoint } from './turningPoint'
+import type { DailyValue, SleepNight } from '../parser/types'
 
 const Y = { id: '2026', label: '2026', start: '2026-01-01', end: '2026-12-31' }
 
@@ -37,34 +38,66 @@ describe('personas', () => {
   it('picks the Iron Regular for frequent strength training', () => {
     const ws = every('2026-01-01', 150, 2, (d) => w(d, 'TraditionalStrengthTraining', 60, 18))
     const p = computeSummary(model(ws), Y).persona
-    expect(p.main.id).toBe('iron-regular')
-    expect(p.runnerUp?.id).toBe('days-end-grinder')
+    expect(p.personas.map((x) => x.id)).toEqual(['iron-regular', 'days-end-grinder'])
   })
 
   it('picks the Streak Keeper when rings close almost every day', () => {
     const activity = eachDay('2026-01-01', '2026-12-31').map(day)
     const ws = every('2026-01-01', 30, 12, (d) => w(d, 'Yoga', 30, d.endsWith('1') ? 7 : 19))
-    expect(computeSummary(model(ws, activity), Y).persona.main.id).toBe('streak-keeper')
+    expect(computeSummary(model(ws, activity), Y).persona.personas[0].id).toBe('streak-keeper')
   })
 
   it('falls back to the All-Rounder when nothing stands out', () => {
     const types = ['Yoga', 'Swimming', 'Cycling', 'Rowing']
     const ws = every('2026-01-01', 40, 9, (d) => w(d, types[+d.slice(8, 10) % 4], 45, +d.slice(9, 10) % 2 ? 9 : 15))
-    expect(computeSummary(model(ws), Y).persona.main.id).toBe('all-rounder')
+    expect(computeSummary(model(ws), Y).persona.personas[0].id).toBe('all-rounder')
+  })
+
+  it('lists at most 3 personas', () => {
+    // Strength 4x a week in the evening, rings closed every day: Iron Regular,
+    // Streak Keeper and Day's-End Grinder all apply, plus a mid-year switch.
+    const activity = eachDay('2026-01-01', '2026-12-31').map(day)
+    const ws = [
+      ...every('2026-01-01', 40, 4, (d) => w(d, 'Running', 30, 19, 5)),
+      ...every('2026-06-01', 120, 2, (d) => w(d, 'TraditionalStrengthTraining', 60, 19)),
+    ]
+    const ids = computeSummary(model(ws, activity), Y).persona.personas.map((x) => x.id)
+    expect(ids).toHaveLength(3)
+    expect(ids).toContain('streak-keeper')
   })
 })
 
 describe('turning point', () => {
-  it('finds the month a new type takes over and keeps it', () => {
-    const ws = [
-      ...every('2026-01-03', 20, 7, (d) => w(d, 'Running', 40)), // Jan to May
-      ...every('2026-06-02', 30, 5, (d) => w(d, 'TraditionalStrengthTraining', 60)), // Jun on
-    ]
-    expect(findTurningPoint(ws)).toMatchObject({ month: '2026-06', from: 'Running', to: 'Strength training' })
+  const none = { steps: [] as DailyValue[], sleep: [] as SleepNight[] }
+  const days = (from: string, to: string, minutes: number) => eachDay(from, to).map((d) => ({ ...day(d), exerciseMinutes: minutes }))
+
+  it('finds the biggest month-to-month change of 60% or more in a monthly average', () => {
+    const activity = [...days('2026-05-01', '2026-05-31', 30), ...days('2026-06-01', '2026-06-30', 60), ...days('2026-07-01', '2026-07-31', 50)]
+    expect(findTurningPoint({ activity, workouts: [], ...none })).toMatchObject({
+      metric: 'exercise',
+      month: '2026-06',
+      previousMonth: '2026-05',
+      before: 30,
+      after: 60,
+      change: 1,
+    })
   })
 
-  it('ignores a one-month blip', () => {
-    const ws = [...every('2026-01-03', 40, 7, (d) => w(d, 'Running', 40)), ...every('2026-04-01', 5, 2, (d) => w(d, 'Hiking', 200))]
-    expect(findTurningPoint(ws)).toBeNull()
+  it('ignores changes under 60% and months with too few tracked days', () => {
+    const steady = [...days('2026-05-01', '2026-05-31', 30), ...days('2026-06-01', '2026-06-30', 45)]
+    expect(findTurningPoint({ activity: steady, workouts: [], ...none })).toBeNull()
+    const halfMonth = [...days('2026-05-01', '2026-05-31', 30), ...days('2026-06-01', '2026-06-10', 90)]
+    expect(findTurningPoint({ activity: halfMonth, workouts: [], ...none })).toBeNull()
+  })
+
+  it('does not count growth from a tiny base', () => {
+    const activity = [...days('2026-05-01', '2026-05-31', 2), ...days('2026-06-01', '2026-06-30', 8)]
+    expect(findTurningPoint({ activity, workouts: [], ...none })).toBeNull()
+  })
+
+  it('catches a jump in workouts per week', () => {
+    const activity = days('2026-05-01', '2026-06-30', 40)
+    const workouts = [...every('2026-05-01', 9, 3, (d) => w(d, 'Running', 40)), ...every('2026-06-01', 28, 1, (d) => w(d, 'Running', 40))]
+    expect(findTurningPoint({ activity, workouts, ...none })).toMatchObject({ metric: 'workouts', month: '2026-06' })
   })
 })

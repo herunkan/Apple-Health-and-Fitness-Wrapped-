@@ -51,7 +51,7 @@ HealthModel (src/parser/types.ts)  a few thousand rows of plain JSON
   ▼
 src/metrics/summary.ts             pure functions: the numbers for one year
   ▼
-src/metrics/persona.ts             the persona label (rules + strength scores)
+src/metrics/persona.ts             up to 3 personas (rules + strength scores)
   ▼
 src/components/*                   React UI: stats grid and the story player
 ```
@@ -59,7 +59,14 @@ src/components/*                   React UI: stats grid and the story player
 ### The story
 
 `src/components/story/` holds the full-screen, tap-through 9:16 story. `cards.tsx`
-builds the 12 chapters from the spec and skips any card without enough data.
+builds the chapters from the spec plus a "You vs last year" card, and skips any
+card without enough data.
+
+- **Turning point:** compares each month's average with the month before
+  (exercise minutes a day, workouts a week, distance a week, steps a day,
+  sleep a night) and shows the biggest change of 60% or more. Months need 20+
+  tracked days, and growth from a tiny base doesn't count.
+- **Personas:** every persona the year qualifies for, strongest first, up to 3.
 Tap right or press → for next, tap left or ← for back, hold or Space to pause,
 Esc to close. With "reduce motion" turned on, cards don't animate or advance
 on their own.

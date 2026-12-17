@@ -100,6 +100,7 @@ export interface YearSummary {
   vo2max: Vo2Summary | null
   sleep: SleepSummary | null
   weight: WeightSummary | null
+  turningPoint: TurningPoint | null
   persona: PersonaResult
 }
 
@@ -132,7 +133,6 @@ export interface SportMix {
   /** Top type in the first and second half of the period. */
   firstHalfTop: string | null
   secondHalfTop: string | null
-  turningPoint: TurningPoint | null
 }
 
 export interface DistanceSummary {
@@ -235,6 +235,7 @@ export function computeSummary(model: HealthModel, period: Period): YearSummary 
     vo2max: vo2Summary(model, inP(model.vo2max, period), period),
     sleep: sleepSummary(inP(model.sleep, period), hasPrev ? inP(model.sleep, prevPeriod) : null),
     weight: weightSummary(inP(model.weightKg, period)),
+    turningPoint: findTurningPoint({ activity, workouts, steps: inP(model.steps, period), sleep: inP(model.sleep, period) }),
   }
   return { ...summary, persona: choosePersona(summary, workouts) }
 }
@@ -338,7 +339,6 @@ function sportMix(workouts: WorkoutSummary[], prev: WorkoutSummary[] | null, per
     previousTop: prev ? groupTypes(prev).slice(0, 5) : null,
     firstHalfTop: top(workouts.filter((w) => w.date <= mid)),
     secondHalfTop: top(workouts.filter((w) => w.date > mid)),
-    turningPoint: findTurningPoint(workouts),
   }
 }
 
