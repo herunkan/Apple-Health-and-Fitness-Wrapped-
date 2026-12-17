@@ -231,6 +231,7 @@ a {
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
 }
@@ -353,4 +354,13 @@ select {
   .big {
     font-size: 40px;
   }
+}
+
+.demo-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 16px auto 0;
+  color: var(--muted);
 }

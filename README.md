@@ -7,8 +7,8 @@ VO2 max, sleep and weight, compared with last year and with public norms.
 **Private by design:** the file is read inside your browser. Nothing is uploaded,
 and there is no server.
 
-> Status: the parser, stats screen and 12-card story work. The poster, PNG
-> export and the sample-data demo come next.
+> Status: v1 features are in: parser, stats screen, story, poster, PNG export
+> and a sample-data demo. Route art and best efforts from GPX come next.
 
 ## Run it locally
 
@@ -21,7 +21,7 @@ npm install      # downloads the libraries listed in package.json
 npm run dev      # starts the site at http://localhost:5173
 ```
 
-Then drop your `export.zip` on the page. To get it: Health app on iPhone, tap your
+Then drop your `export.zip` on the page, or press **Try with sample data**. To get it: Health app on iPhone, tap your
 picture, **Export All Health Data**.
 
 | Command | What it does |
@@ -72,6 +72,21 @@ Esc to close. With "reduce motion" turned on, cards don't animate or advance
 on their own.
 
 On a 2.1 million record (990 MB) export this takes about 12 seconds in Chrome.
+
+### Sharing
+
+- **Story cards** save as 1080 x 1920 PNGs (the download button on each card).
+  On a phone this opens the share sheet. The weight card can't be saved.
+- **Poster:** one 1080 x 1920 page with the whole year (hero stats, heatmap,
+  sport mix by month, VO2 max / sleep / steps, records, personas). Weight is
+  off unless you tick "Show my weight".
+- Images are made in the browser with `html-to-image` (`src/export/`). Nothing
+  is uploaded.
+
+### Sample data
+
+`src/demo/generateDemo.ts` makes two made-up years from a fixed seed (a morning
+runner who adds strength training in April). No real person's data is in the repo.
 
 ### Data rules
 

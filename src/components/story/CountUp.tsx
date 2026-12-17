@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
+import { StaticContext } from '../../export/StaticContext'
 import { useReducedMotion } from './useReducedMotion'
 
 interface Props {
@@ -9,7 +10,8 @@ interface Props {
 
 /** Counts up to a number when the card appears. Shows the final value at once with reduced motion. */
 export function CountUp({ value, format, durationMs = 1100 }: Props) {
-  const reduced = useReducedMotion()
+  const isStatic = useContext(StaticContext)
+  const reduced = useReducedMotion() || isStatic
   const [shown, setShown] = useState(0)
 
   useEffect(() => {
