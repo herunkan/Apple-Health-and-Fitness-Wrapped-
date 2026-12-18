@@ -8,10 +8,9 @@ interface Props {
   summary: YearSummary
   units: HealthModel['units']
   onClose: () => void
-  sampleLabel?: string
 }
 
-export function PosterView({ summary, units, onClose, sampleLabel }: Props) {
+export function PosterView({ summary, units, onClose }: Props) {
   const [showWeight, setShowWeight] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -26,7 +25,7 @@ export function PosterView({ summary, units, onClose, sampleLabel }: Props) {
   const save = async () => {
     setStatus('Making your poster…')
     try {
-      const blob = await renderToPng(<Poster summary={summary} units={units} showWeight={showWeight} sampleLabel={sampleLabel} />, {
+      const blob = await renderToPng(<Poster summary={summary} units={units} showWeight={showWeight} />, {
         width: 540,
         height: 960,
         pixelRatio: 2,
@@ -63,7 +62,7 @@ export function PosterView({ summary, units, onClose, sampleLabel }: Props) {
         )}
       </div>
       <div className="poster-stage">
-        <Poster summary={summary} units={units} showWeight={showWeight} sampleLabel={sampleLabel} />
+        <Poster summary={summary} units={units} showWeight={showWeight} />
       </div>
     </div>
   )

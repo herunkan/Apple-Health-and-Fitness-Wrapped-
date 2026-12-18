@@ -10,8 +10,6 @@ interface Props {
   units: HealthModel['units']
   /** Weight is private: off unless the person turns it on. */
   showWeight: boolean
-  /** Set for the demo: replaces the eyebrow so the poster says it's a made-up person. */
-  sampleLabel?: string
 }
 
 /** Top-5 colours: lime family, told apart by lightness as well as hue. */
@@ -22,7 +20,7 @@ const OTHER = '#2e2e33'
  * One tall page (1080 x 1920 when saved) that shows the whole year at a glance.
  * Laid out in container units so it looks the same on screen and in the PNG.
  */
-export function Poster({ summary: s, units, showWeight, sampleLabel }: Props) {
+export function Poster({ summary: s, units, showWeight }: Props) {
   const dist = distance(s.distance.totalKm, units)
   const personas = s.persona.personas
   const top = s.sportMix.types.slice(0, 5).map((t) => t.label)
@@ -89,7 +87,7 @@ export function Poster({ summary: s, units, showWeight, sampleLabel }: Props) {
     <div className="poster-wrap">
     <div className="poster">
       <header className="poster-header">
-        <p className="poster-eyebrow">{sampleLabel ? `${sampleLabel} · not real data` : 'Apple Watch Year Wrap'}</p>
+        <p className="poster-eyebrow">Apple Watch Year Wrap</p>
         <h1>
           {s.period.label} <span>on my wrist</span>
         </h1>

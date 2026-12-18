@@ -3,7 +3,7 @@ import { DropZone } from './components/DropZone'
 import { PosterView } from './components/poster/PosterView'
 import { StoryPlayer } from './components/story/StoryPlayer'
 import { SummaryView } from './components/SummaryView'
-import { generateDemoModel, localToday, SAMPLE_LABEL, SAMPLE_PERSON } from './demo/generateDemo'
+import { loadSampleModel, SAMPLE_LABEL } from './demo/sample'
 import { fmt } from './format'
 import { availablePeriods, computeSummary, defaultPeriod } from './metrics/summary'
 import type { ParseProgress } from './parser/parseExport'
@@ -32,10 +32,18 @@ export default function App() {
     }
   }
 
+  const handleSample = async () => {
+    try {
+      setState({ step: 'done', model: await loadSampleModel(), demo: true })
+    } catch (e) {
+      setState({ step: 'start', error: (e as Error).message })
+    }
+  }
+
   return (
     <main className="app">
       {state.step === 'start' && (
-        <Start onFile={handleFile} onError={(error) => setState({ step: 'start', error })} onDemo={() => setState({ step: 'done', model: generateDemoModel(localToday()), demo: true })} error={state.error} />
+        <Start onFile={handleFile} onError={(error) => setState({ step: 'start', error })} onDemo={handleSample} error={state.error} />
       )}
       {state.step === 'parsing' && <Parsing {...state} />}
       {state.step === 'done' && <Results model={state.model} demo={state.demo} onReset={() => setState({ step: 'start' })} />}
@@ -57,7 +65,7 @@ function Start({ onFile, onError, onDemo, error }: { onFile: (f: File) => void; 
         <button className="button secondary" onClick={onDemo}>
           See a sample wrap
         </button>
-        <span className="demo-note">Made-up data for “{SAMPLE_PERSON.name}”, not yours.</span>
+        <span className="demo-note">Real Apple Watch data from the person who built this site, shared with permission.</span>
       </div>
       {error && (
         <div className="error" role="alert">
@@ -133,12 +141,12 @@ function Results({ model, demo, onReset }: { model: HealthModel; demo?: boolean;
 
       {/* The story is the main event, so it gets the middle of the screen. */}
       <section className="results-hero">
-        <div className="eyebrow">{demo ? 'Sample data · not yours' : 'Your year in review'}</div>
+        <div className="eyebrow">{demo ? 'Sample · the creator’s real data' : 'Your year in review'}</div>
         <h1>{period.label}</h1>
-        <p className="results-hero-ready">{demo ? `${SAMPLE_PERSON.name}'s wrap is ready.` : 'Your wrap is ready.'}</p>
+        <p className="results-hero-ready">{demo ? 'A sample wrap is ready.' : 'Your wrap is ready.'}</p>
         {demo && (
           <p className="sample-banner">
-            {SAMPLE_PERSON.name} is a made-up {SAMPLE_PERSON.age}-year-old {SAMPLE_PERSON.sex}. None of this is your data.{' '}
+            This is the real data of the person who built this site, not yours.{' '}
             <button className="link-button inline" onClick={onReset}>
               Use my own export
             </button>
@@ -148,7 +156,7 @@ function Results({ model, demo, onReset }: { model: HealthModel; demo?: boolean;
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M8 5v14l11-7z" fill="currentColor" />
           </svg>
-          {demo ? `Play ${SAMPLE_PERSON.name}'s story` : 'Play your story'}
+          {demo ? 'Play the sample story' : 'Play your story'}
         </button>
         <button className="link-button" onClick={() => setPoster(true)}>
           Or get the one-page poster
@@ -161,11 +169,11 @@ function Results({ model, demo, onReset }: { model: HealthModel; demo?: boolean;
 
       <h2 className="results-details">All the numbers</h2>
       <SummaryView summary={summary} units={model.units} />
-      {poster && <PosterView summary={summary} units={model.units} onClose={() => setPoster(false)} sampleLabel={demo ? SAMPLE_LABEL : undefined} />}
+      {poster && <PosterView summary={summary} units={model.units} onClose={() => setPoster(false)} />}
       {playing && <StoryPlayer summary={summary} units={model.units} onClose={() => setPlaying(false)} sampleLabel={demo ? SAMPLE_LABEL : undefined} />}
       <p className="footnote">
         {demo
-          ? 'This is generated sample data, not a real person. Drop in your own export to see yours. '
+          ? 'This sample is the real data of the person who built this site, shared with permission (birth year only, no weight). Drop in your own export to see yours. '
           : null}
         {!demo && <>Read {fmt(model.stats.recordsSeen / 1e6, 1)} million records in {fmt(model.stats.parseMs / 1000, 1)} s, all on this
         device. </>}

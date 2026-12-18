@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } 
 import type { YearSummary } from '../../metrics/summary'
 import type { HealthModel } from '../../parser/types'
 import { renderToPng, shareOrDownload } from '../../export/exportPng'
-import { SAMPLE_SHORT } from '../../demo/generateDemo'
+import { SAMPLE_SHORT } from '../../demo/sample'
 import { buildStoryCards } from './cards'
 import { ExportFrame } from './ExportFrame'
 import './story.css'
@@ -112,7 +112,7 @@ export function StoryPlayer({ summary, units, onClose, sampleLabel }: Props) {
     setNote('Making your image…')
     try {
       // 360 x 640 CSS px at 3x = 1080 x 1920, the size Instagram and TikTok stories use.
-      const blob = await renderToPng(<ExportFrame card={card} sampleLabel={sampleLabel} />, { width: 360, height: 640, pixelRatio: 3 })
+      const blob = await renderToPng(<ExportFrame card={card} />, { width: 360, height: 640, pixelRatio: 3 })
       const how = await shareOrDownload(blob, `year-wrap-${summary.period.id}-${String(index + 1).padStart(2, '0')}-${card.id}.png`)
       setNote(how === 'downloaded' ? 'Saved as PNG' : null)
     } catch {

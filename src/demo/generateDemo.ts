@@ -1,6 +1,6 @@
 /**
  * A made-up but realistic two years of Apple Watch data for the
- * "Try with sample data" button. Generated in the browser from a fixed seed,
+ * tests (and anyone who wants a demo with no real data). Generated in the browser from a fixed seed,
  * so the demo looks the same every time and no real person's data ships in
  * the repo.
  *
@@ -8,12 +8,6 @@
  * spring of the latest year, sleeps steadily and slowly gets fitter.
  */
 import { addDays, eachDay } from '../parser/dates'
-
-/** Who the sample data belongs to: a made-up person, shown wherever the demo appears. */
-export const SAMPLE_PERSON = { name: 'Alex', age: 32, sex: 'woman', blurb: 'a made-up runner' }
-export const SAMPLE_LABEL = `Sample: ${SAMPLE_PERSON.name}, ${SAMPLE_PERSON.age}, ${SAMPLE_PERSON.blurb}`
-/** Short form for tight spots like the story's top bar. */
-export const SAMPLE_SHORT = `Sample · ${SAMPLE_PERSON.name} (made up)`
 import type { ActivityDay, DailyValue, HealthModel, SleepNight, WorkoutRoute, WorkoutSummary } from '../parser/types'
 
 /** Small, fast, seeded random number generator (mulberry32). */
