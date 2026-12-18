@@ -77,10 +77,11 @@ On a 2.1 million record (990 MB) export this takes about 12 seconds in Chrome.
 ### Sharing
 
 - **Story cards** save as 1080 x 1920 PNGs (the download button on each card).
-  On a phone this opens the share sheet. The weight card can't be saved.
+  On a phone this opens the share sheet.
 - **Poster:** one 1080 x 1920 page with the whole year (hero stats, heatmap,
-  sport mix by month, VO2 max / sleep / steps, records, personas). Weight is
-  off unless you tick "Show my weight".
+  sport mix by month, VO2 max / sleep / steps, records, personas).
+- **Weight** is shown by default. One "Show my weight" switch (on the results
+  page and the poster) hides it from the stats, the story and the poster.
 - Images are made in the browser with `html-to-image` (`src/export/`). Nothing
   is uploaded.
 

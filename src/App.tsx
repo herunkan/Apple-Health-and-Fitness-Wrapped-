@@ -118,6 +118,10 @@ function Results({ model, demo, onReset }: { model: HealthModel; demo?: boolean;
   const partial = summary.dataThrough && summary.dataThrough < period.end
   const [playing, setPlaying] = useState(false)
   const [poster, setPoster] = useState(false)
+  // Weight is shown by default, with one switch that hides it from the
+  // stats, the story and the poster.
+  const [showWeight, setShowWeight] = useState(true)
+  const visible = useMemo(() => (showWeight ? summary : { ...summary, weight: null }), [summary, showWeight])
 
   return (
     <>
@@ -161,6 +165,13 @@ function Results({ model, demo, onReset }: { model: HealthModel; demo?: boolean;
         <button className="link-button" onClick={() => setPoster(true)}>
           Or get the one-page poster
         </button>
+        {summary.weight && (
+          <label className="weight-switch">
+            <input type="checkbox" checked={showWeight} onChange={(e) => setShowWeight(e.target.checked)} />
+            <span>Show my weight</span>
+            <small>{showWeight ? 'Included in your story and poster. Untick to hide it.' : 'Hidden from your story, poster and stats.'}</small>
+          </label>
+        )}
         <p className="results-hero-sub">
           {partial ? `So far, through ${summary.dataThrough}` : `${period.start} to ${period.end}`}
           {summary.previous.available ? ` · compared with ${summary.previous.period.label}` : ''}
@@ -168,12 +179,12 @@ function Results({ model, demo, onReset }: { model: HealthModel; demo?: boolean;
       </section>
 
       <h2 className="results-details">All the numbers</h2>
-      <SummaryView summary={summary} units={model.units} />
-      {poster && <PosterView summary={summary} units={model.units} onClose={() => setPoster(false)} />}
-      {playing && <StoryPlayer summary={summary} units={model.units} onClose={() => setPlaying(false)} sampleLabel={demo ? SAMPLE_LABEL : undefined} />}
+      <SummaryView summary={visible} units={model.units} />
+      {poster && <PosterView summary={summary} units={model.units} onClose={() => setPoster(false)} showWeight={showWeight} onShowWeightChange={setShowWeight} />}
+      {playing && <StoryPlayer summary={visible} units={model.units} onClose={() => setPlaying(false)} sampleLabel={demo ? SAMPLE_LABEL : undefined} />}
       <p className="footnote">
         {demo
-          ? 'This sample is the real data of the person who built this site, shared with permission (birth year only, no weight). Drop in your own export to see yours. '
+          ? 'This sample is the real data of the person who built this site, shared with permission (birth year only, no routes). Drop in your own export to see yours. '
           : null}
         {!demo && <>Read {fmt(model.stats.recordsSeen / 1e6, 1)} million records in {fmt(model.stats.parseMs / 1000, 1)} s, all on this
         device. </>}

@@ -267,11 +267,10 @@ export function buildStoryCards(s: YearSummary, units: Units): StoryCard[] {
       ? {
           id: 'weight',
           theme: 'dark',
-          shareable: false,
           label: 'Your weight',
           content: (
             <>
-              <p className="story-eyebrow">Your weight · only you see this</p>
+              <p className="story-eyebrow">Your weight</p>
               <div className="story-big">
                 {weight(w.endKg, units).value}
                 <span className="story-unit">{weight(w.endKg, units).unit}</span>
@@ -282,7 +281,7 @@ export function buildStoryCards(s: YearSummary, units: Units): StoryCard[] {
                   ? 'Steady all year.'
                   : `${w.endKg > w.startKg ? 'Up' : 'Down'} ${weight(Math.abs(w.endKg - w.startKg), units).value} ${weight(0, units).unit} since your first weigh-in of the year (7-day average).`}
               </p>
-              <p className="story-fine">{w.weighIns} weigh-ins. Never on a share card unless you turn it on.</p>
+              <p className="story-fine">{w.weighIns} weigh-ins. Rather keep it private? Turn off “Show my weight” and this card disappears.</p>
             </>
           ),
         }

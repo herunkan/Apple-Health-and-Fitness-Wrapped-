@@ -3,7 +3,7 @@
  * built this site, shared on purpose so visitors can try it without an export.
  *
  * It is a trimmed copy of the parsed model (public/sample/sample-wrap.json):
- * birth year only instead of the full date, no weight, and no route shapes.
+ * birth year only instead of the full date, and no route shapes.
  * It loads only when someone asks for the sample, so it costs nothing otherwise.
  */
 import type { HealthModel } from '../parser/types'
