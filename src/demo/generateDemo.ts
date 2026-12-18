@@ -1,6 +1,6 @@
 /**
  * A made-up but realistic two years of Apple Watch data for the
- * "Try with sample data" button. Generated in the browser from a fixed seed,
+ * tests (and anyone who wants a demo with no real data). Generated in the browser from a fixed seed,
  * so the demo looks the same every time and no real person's data ships in
  * the repo.
  *

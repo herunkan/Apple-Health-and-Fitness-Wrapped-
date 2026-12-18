@@ -167,7 +167,7 @@ export function SummaryView({ summary: s, units }: Props) {
       )}
 
       {s.weight && (
-        <Card title="Your weight (private)">
+        <Card title="Your weight">
           <div className="big">
             {weight(s.weight.endKg, units).value}
             <small>{weight(s.weight.endKg, units).unit}</small>
@@ -175,7 +175,7 @@ export function SummaryView({ summary: s, units }: Props) {
           <div className="line">
             From {weight(s.weight.startKg, units).value} at the start of the year (7-day average)
           </div>
-          <div className="sub">{s.weight.weighIns} weigh-ins. Off by default on anything you share.</div>
+          <div className="sub">{s.weight.weighIns} weigh-ins. Turn off “Show my weight” above to hide it everywhere.</div>
         </Card>
       )}
     </div>

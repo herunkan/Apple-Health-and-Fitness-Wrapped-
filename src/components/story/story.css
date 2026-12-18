@@ -113,6 +113,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.story-sample {
+  font-weight: 500;
+}
+
 .story-top-buttons {
   display: flex;
 }

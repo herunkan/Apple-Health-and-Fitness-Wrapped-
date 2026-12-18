@@ -8,10 +8,12 @@ interface Props {
   summary: YearSummary
   units: HealthModel['units']
   onClose: () => void
+  /** One "Show my weight" switch for the whole app; this is the same switch. */
+  showWeight: boolean
+  onShowWeightChange: (show: boolean) => void
 }
 
-export function PosterView({ summary, units, onClose }: Props) {
-  const [showWeight, setShowWeight] = useState(false)
+export function PosterView({ summary, units, onClose, showWeight, onShowWeightChange }: Props) {
   const [status, setStatus] = useState<string | null>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
 
@@ -46,7 +48,7 @@ export function PosterView({ summary, units, onClose }: Props) {
         </button>
         {summary.weight && (
           <label>
-            <input type="checkbox" checked={showWeight} onChange={(e) => setShowWeight(e.target.checked)} />
+            <input type="checkbox" checked={showWeight} onChange={(e) => onShowWeightChange(e.target.checked)} />
             Show my weight
           </label>
         )}

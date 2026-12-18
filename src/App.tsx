@@ -3,7 +3,7 @@ import { DropZone } from './components/DropZone'
 import { PosterView } from './components/poster/PosterView'
 import { StoryPlayer } from './components/story/StoryPlayer'
 import { SummaryView } from './components/SummaryView'
-import { generateDemoModel, localToday } from './demo/generateDemo'
+import { loadSampleModel, SAMPLE_LABEL } from './demo/sample'
 import { fmt } from './format'
 import { availablePeriods, computeSummary, defaultPeriod } from './metrics/summary'
 import type { ParseProgress } from './parser/parseExport'
@@ -32,10 +32,18 @@ export default function App() {
     }
   }
 
+  const handleSample = async () => {
+    try {
+      setState({ step: 'done', model: await loadSampleModel(), demo: true })
+    } catch (e) {
+      setState({ step: 'start', error: (e as Error).message })
+    }
+  }
+
   return (
     <main className="app">
       {state.step === 'start' && (
-        <Start onFile={handleFile} onError={(error) => setState({ step: 'start', error })} onDemo={() => setState({ step: 'done', model: generateDemoModel(localToday()), demo: true })} error={state.error} />
+        <Start onFile={handleFile} onError={(error) => setState({ step: 'start', error })} onDemo={handleSample} error={state.error} />
       )}
       {state.step === 'parsing' && <Parsing {...state} />}
       {state.step === 'done' && <Results model={state.model} demo={state.demo} onReset={() => setState({ step: 'start' })} />}
@@ -52,12 +60,13 @@ function Start({ onFile, onError, onDemo, error }: { onFile: (f: File) => void; 
         <p>Drop in your Apple Health export and see your year in workouts, rings, sleep and more.</p>
       </header>
       <DropZone onFile={onFile} onError={onError} />
-      <p className="demo-link">
-        No export handy?{' '}
+      <div className="demo-link">
+        <span>No export handy?</span>
         <button className="button secondary" onClick={onDemo}>
-          Try with sample data
+          See a sample wrap
         </button>
-      </p>
+        <span className="demo-note">Real Apple Watch data from the person who built this site, shared with permission.</span>
+      </div>
       {error && (
         <div className="error" role="alert">
           {error}
@@ -109,6 +118,10 @@ function Results({ model, demo, onReset }: { model: HealthModel; demo?: boolean;
   const partial = summary.dataThrough && summary.dataThrough < period.end
   const [playing, setPlaying] = useState(false)
   const [poster, setPoster] = useState(false)
+  // Weight is shown by default, with one switch that hides it from the
+  // stats, the story and the poster.
+  const [showWeight, setShowWeight] = useState(true)
+  const visible = useMemo(() => (showWeight ? summary : { ...summary, weight: null }), [summary, showWeight])
 
   return (
     <>
@@ -132,18 +145,33 @@ function Results({ model, demo, onReset }: { model: HealthModel; demo?: boolean;
 
       {/* The story is the main event, so it gets the middle of the screen. */}
       <section className="results-hero">
-        <div className="eyebrow">{demo ? 'Sample data · a made-up year' : 'Your year in review'}</div>
+        <div className="eyebrow">{demo ? 'Sample · the creator’s real data' : 'Your year in review'}</div>
         <h1>{period.label}</h1>
-        <p className="results-hero-ready">Your wrap is ready.</p>
+        <p className="results-hero-ready">{demo ? 'A sample wrap is ready.' : 'Your wrap is ready.'}</p>
+        {demo && (
+          <p className="sample-banner">
+            This is the real data of the person who built this site, not yours.{' '}
+            <button className="link-button inline" onClick={onReset}>
+              Use my own export
+            </button>
+          </p>
+        )}
         <button className="button play-button" onClick={() => setPlaying(true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M8 5v14l11-7z" fill="currentColor" />
           </svg>
-          Play your story
+          {demo ? 'Play the sample story' : 'Play your story'}
         </button>
         <button className="link-button" onClick={() => setPoster(true)}>
           Or get the one-page poster
         </button>
+        {summary.weight && (
+          <label className="weight-switch">
+            <input type="checkbox" checked={showWeight} onChange={(e) => setShowWeight(e.target.checked)} />
+            <span>Show my weight</span>
+            <small>{showWeight ? 'Included in your story and poster. Untick to hide it.' : 'Hidden from your story, poster and stats.'}</small>
+          </label>
+        )}
         <p className="results-hero-sub">
           {partial ? `So far, through ${summary.dataThrough}` : `${period.start} to ${period.end}`}
           {summary.previous.available ? ` · compared with ${summary.previous.period.label}` : ''}
@@ -151,12 +179,12 @@ function Results({ model, demo, onReset }: { model: HealthModel; demo?: boolean;
       </section>
 
       <h2 className="results-details">All the numbers</h2>
-      <SummaryView summary={summary} units={model.units} />
-      {poster && <PosterView summary={summary} units={model.units} onClose={() => setPoster(false)} />}
-      {playing && <StoryPlayer summary={summary} units={model.units} onClose={() => setPlaying(false)} />}
+      <SummaryView summary={visible} units={model.units} />
+      {poster && <PosterView summary={summary} units={model.units} onClose={() => setPoster(false)} showWeight={showWeight} onShowWeightChange={setShowWeight} />}
+      {playing && <StoryPlayer summary={visible} units={model.units} onClose={() => setPlaying(false)} sampleLabel={demo ? SAMPLE_LABEL : undefined} />}
       <p className="footnote">
         {demo
-          ? 'This is generated sample data, not a real person. Drop in your own export to see yours. '
+          ? 'This sample is the real data of the person who built this site, shared with permission (birth year only, no routes). Drop in your own export to see yours. '
           : null}
         {!demo && <>Read {fmt(model.stats.recordsSeen / 1e6, 1)} million records in {fmt(model.stats.parseMs / 1000, 1)} s, all on this
         device. </>}
