@@ -3,7 +3,7 @@ import { DropZone } from './components/DropZone'
 import { PosterView } from './components/poster/PosterView'
 import { StoryPlayer } from './components/story/StoryPlayer'
 import { SummaryView } from './components/SummaryView'
-import { generateDemoModel, localToday } from './demo/generateDemo'
+import { generateDemoModel, localToday, SAMPLE_LABEL, SAMPLE_PERSON } from './demo/generateDemo'
 import { fmt } from './format'
 import { availablePeriods, computeSummary, defaultPeriod } from './metrics/summary'
 import type { ParseProgress } from './parser/parseExport'
@@ -52,12 +52,13 @@ function Start({ onFile, onError, onDemo, error }: { onFile: (f: File) => void; 
         <p>Drop in your Apple Health export and see your year in workouts, rings, sleep and more.</p>
       </header>
       <DropZone onFile={onFile} onError={onError} />
-      <p className="demo-link">
-        No export handy?{' '}
+      <div className="demo-link">
+        <span>No export handy?</span>
         <button className="button secondary" onClick={onDemo}>
-          Try with sample data
+          See a sample wrap
         </button>
-      </p>
+        <span className="demo-note">Made-up data for “{SAMPLE_PERSON.name}”, not yours.</span>
+      </div>
       {error && (
         <div className="error" role="alert">
           {error}
@@ -132,14 +133,22 @@ function Results({ model, demo, onReset }: { model: HealthModel; demo?: boolean;
 
       {/* The story is the main event, so it gets the middle of the screen. */}
       <section className="results-hero">
-        <div className="eyebrow">{demo ? 'Sample data · a made-up year' : 'Your year in review'}</div>
+        <div className="eyebrow">{demo ? 'Sample data · not yours' : 'Your year in review'}</div>
         <h1>{period.label}</h1>
-        <p className="results-hero-ready">Your wrap is ready.</p>
+        <p className="results-hero-ready">{demo ? `${SAMPLE_PERSON.name}'s wrap is ready.` : 'Your wrap is ready.'}</p>
+        {demo && (
+          <p className="sample-banner">
+            {SAMPLE_PERSON.name} is a made-up {SAMPLE_PERSON.age}-year-old {SAMPLE_PERSON.sex}. None of this is your data.{' '}
+            <button className="link-button inline" onClick={onReset}>
+              Use my own export
+            </button>
+          </p>
+        )}
         <button className="button play-button" onClick={() => setPlaying(true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M8 5v14l11-7z" fill="currentColor" />
           </svg>
-          Play your story
+          {demo ? `Play ${SAMPLE_PERSON.name}'s story` : 'Play your story'}
         </button>
         <button className="link-button" onClick={() => setPoster(true)}>
           Or get the one-page poster
@@ -152,8 +161,8 @@ function Results({ model, demo, onReset }: { model: HealthModel; demo?: boolean;
 
       <h2 className="results-details">All the numbers</h2>
       <SummaryView summary={summary} units={model.units} />
-      {poster && <PosterView summary={summary} units={model.units} onClose={() => setPoster(false)} />}
-      {playing && <StoryPlayer summary={summary} units={model.units} onClose={() => setPlaying(false)} />}
+      {poster && <PosterView summary={summary} units={model.units} onClose={() => setPoster(false)} sampleLabel={demo ? SAMPLE_LABEL : undefined} />}
+      {playing && <StoryPlayer summary={summary} units={model.units} onClose={() => setPlaying(false)} sampleLabel={demo ? SAMPLE_LABEL : undefined} />}
       <p className="footnote">
         {demo
           ? 'This is generated sample data, not a real person. Drop in your own export to see yours. '

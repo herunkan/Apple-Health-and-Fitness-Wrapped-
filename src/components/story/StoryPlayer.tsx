@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } 
 import type { YearSummary } from '../../metrics/summary'
 import type { HealthModel } from '../../parser/types'
 import { renderToPng, shareOrDownload } from '../../export/exportPng'
+import { SAMPLE_SHORT } from '../../demo/generateDemo'
 import { buildStoryCards } from './cards'
 import { ExportFrame } from './ExportFrame'
 import './story.css'
@@ -11,6 +12,8 @@ interface Props {
   summary: YearSummary
   units: HealthModel['units']
   onClose: () => void
+  /** Set for the demo, so nobody mistakes the made-up person for themselves. */
+  sampleLabel?: string
 }
 
 /** How long each card stays before moving on by itself. */
@@ -25,7 +28,7 @@ const SWIPE_PX = 40
  * side (or press →) for next, the left side (←) for back; hold or press Space
  * to pause; Esc to close.
  */
-export function StoryPlayer({ summary, units, onClose }: Props) {
+export function StoryPlayer({ summary, units, onClose, sampleLabel }: Props) {
   const cards = useMemo(() => buildStoryCards(summary, units), [summary, units])
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -109,7 +112,7 @@ export function StoryPlayer({ summary, units, onClose }: Props) {
     setNote('Making your image…')
     try {
       // 360 x 640 CSS px at 3x = 1080 x 1920, the size Instagram and TikTok stories use.
-      const blob = await renderToPng(<ExportFrame card={card} />, { width: 360, height: 640, pixelRatio: 3 })
+      const blob = await renderToPng(<ExportFrame card={card} sampleLabel={sampleLabel} />, { width: 360, height: 640, pixelRatio: 3 })
       const how = await shareOrDownload(blob, `year-wrap-${summary.period.id}-${String(index + 1).padStart(2, '0')}-${card.id}.png`)
       setNote(how === 'downloaded' ? 'Saved as PNG' : null)
     } catch {
@@ -145,6 +148,7 @@ export function StoryPlayer({ summary, units, onClose }: Props) {
         <div className="story-top">
           <span className="story-count">
             {index + 1} / {cards.length}
+            {sampleLabel && <span className="story-sample"> · {SAMPLE_SHORT}</span>}
           </span>
           <div className="story-top-buttons">
             {card.shareable !== false && (

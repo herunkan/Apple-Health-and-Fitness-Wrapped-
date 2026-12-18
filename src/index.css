@@ -293,6 +293,27 @@ a {
   padding: 0 8px;
 }
 
+.demo-note {
+  flex-basis: 100%;
+  font-size: 14px;
+}
+
+.link-button.inline {
+  min-height: 0;
+  padding: 0;
+  color: var(--accent);
+}
+
+.sample-banner {
+  margin: -6px 0 14px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--accent-dim);
+  color: var(--text);
+  font-size: 15px;
+  max-width: 34rem;
+}
+
 .link-button:hover {
   color: var(--text);
 }
@@ -437,9 +458,11 @@ select {
 
 .demo-link {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 8px 12px;
+  text-align: center;
   margin: 16px auto 0;
   color: var(--muted);
 }
